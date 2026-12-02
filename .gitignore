@@ -1,0 +1,5 @@
+_cognizant_ref/
+.env
+.env.*
+.DS_Store
+node_modules/

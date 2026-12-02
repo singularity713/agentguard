@@ -1,0 +1,80 @@
+{
+  "brand": "AgentGuard Safety Gate",
+  "networks": [
+    {
+      "name": "agentguard",
+      "front_man": "agentguard_assistant",
+      "hocon": "./agentguard.network.json",
+      "description": "Browser-only trust scanner and safety gate for AI browsing agents: detects hidden CSS steering, two-faced cloaking, commercial bias, and prompt injection.",
+      "tags": [
+        "agentified-website",
+        "safety-gate",
+        "trust-scanner"
+      ],
+      "sample_queries": [
+        "Scan the cloaked-airline fixture and explain what humans see versus what AI agents see.",
+        "Audit the peer-agentic fixture for Product B risks.",
+        "Scan the prompt-injection fixture and tell me the Safety Gate verdict.",
+        "Can AgentGuard execute JavaScript on a target website or bypass CORS?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "AgentGuard calls no external partner networks; it exposes read-only safety gate checks via bridge/bridge-actions.js."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agentguard",
+    "front_man": "agentguard_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f4c81"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agentguard",
+        "front_man": "agentguard_assistant",
+        "aliases": [
+          "agentguard",
+          "agentguard_assistant"
+        ],
+        "url": "agentguard"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_scanner_state",
+      "scan_fixture",
+      "scan_html",
+      "audit_peer_site"
+    ]
+  }
+}

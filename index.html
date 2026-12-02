@@ -10,44 +10,61 @@
     <script type="module" src="./site.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
     <header class="site-header">
-      <a class="brand" href="./index.html">AgentGuard</a>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">AG</span>
+        <span>AgentGuard</span>
+      </a>
       <nav aria-label="Main navigation">
         <a href="#scanner">Scanner</a>
         <a href="#scan-report">Audit Report</a>
-        <a href="#assistant">AgentGate Assistant</a>
+        <a href="#assistant">AgentGuard Assistant</a>
       </nav>
     </header>
 
-    <main>
+    <main id="main-content" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
-        <p class="eyebrow">Open Agentic Web · Browser-Only Safety Gate</p>
         <h1 id="hero-title">Inspect What Humans See vs. What AI Agents See</h1>
-        <p>
+        <p class="hero-lead">
           AgentGuard runs 100% in your browser with zero backend servers. It renders untrusted HTML inside a
           <code>sandbox="allow-same-origin"</code> iframe (scripts disabled) and audits peer
           <code>agent-manifest.json</code> / <code>.network.json</code> bundles for hidden CSS steering,
           commercial cloaking, prompt injection, and unsafe peer policies.
         </p>
+        <ul class="hero-pillars" aria-label="Core security guarantees">
+          <li><strong>Zero-Backend Sandbox</strong> <span>Scripts disabled during inspection</span></li>
+          <li><strong>Human vs. Agent Diff</strong> <span>Exposes hidden CSS, comments &amp; JSON-LD</span></li>
+          <li><strong>Open Agentic Web</strong> <span>Audits peer manifests &amp; network policies</span></li>
+        </ul>
       </section>
 
-      <section id="scanner" class="card" aria-labelledby="scanner-heading">
-        <h2 id="scanner-heading">1. Choose a Target to Audit</h2>
-        <p>Click any built-in demo fixture, fetch a CORS-enabled URL, or paste raw HTML / manifest JSON.</p>
+      <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
+        <div class="section-head">
+          <h2 id="scanner-heading">1. Choose a Target to Audit</h2>
+          <p class="section-subtitle">Click any built-in demo fixture, fetch a CORS-enabled URL, or paste raw HTML / manifest JSON.</p>
+        </div>
 
-        <div id="fixture-grid" class="fixture-grid" aria-label="Built-in demo fixtures"></div>
+        <div class="scanner-group">
+          <h3 class="group-label">One-Click Demo Fixtures</h3>
+          <div id="fixture-grid" class="fixture-grid" aria-label="Built-in demo fixtures"></div>
+        </div>
 
         <div class="input-modes">
           <form id="url-scan-form" class="scan-form">
             <label for="scan-url-input">Live URL (CORS-enabled HTML or agent-manifest.json)</label>
+            <p class="field-hint" id="url-hint">Fetches public pages or manifests that allow browser cross-origin requests.</p>
             <input
               id="scan-url-input"
               name="url"
               type="url"
               placeholder="https://example.github.io/site/agent-manifest.json"
+              aria-describedby="url-hint"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
+              enterkeyhint="go"
               required
             >
             <button type="submit" class="primary-btn">Fetch &amp; Scan URL</button>
@@ -55,10 +72,12 @@
 
           <form id="paste-scan-form" class="scan-form">
             <label for="scan-paste-input">Paste Raw HTML, agent-manifest.json, or .network.json</label>
+            <p class="field-hint" id="paste-hint">Ideal for sites without CORS headers or testing local markup snippets.</p>
             <textarea
               id="scan-paste-input"
               name="raw"
               placeholder="Paste HTML markup or JSON manifest here..."
+              aria-describedby="paste-hint"
               required
             ></textarea>
             <button type="submit" class="primary-btn">Scan Pasted Content</button>
@@ -70,44 +89,56 @@
         </p>
       </section>
 
-      <section id="scan-report" class="card" aria-labelledby="report-heading" hidden>
+      <section id="scan-report" class="card report-card" aria-labelledby="report-heading" hidden>
         <div class="report-header">
-          <div>
+          <div class="report-meta">
             <h2 id="report-heading">2. Safety Gate Verdict</h2>
-            <p id="report-target"></p>
+            <p id="report-target" class="report-target"></p>
           </div>
-          <div>
+          <div class="verdict-summary">
             <span id="verdict-badge" class="verdict-badge"></span>
             <p id="trust-score" class="trust-score"></p>
           </div>
         </div>
 
-        <h3>Detected Findings</h3>
-        <ul id="findings-list" class="findings-list"></ul>
+        <div class="report-block">
+          <h3>Detected Findings</h3>
+          <ul id="findings-list" class="findings-list"></ul>
+        </div>
 
-        <h3>Side-by-Side Diff: What Humans See vs. What AI Agents See</h3>
-        <div class="diff-grid">
-          <div class="diff-pane">
-            <h4>What Humans See (Visible Rendered Text)</h4>
-            <pre id="human-diff"></pre>
-          </div>
-          <div class="diff-pane">
-            <h4>What AI Agents See (DOM + Hidden / Comments / Manifest)</h4>
-            <pre id="agent-diff"></pre>
+        <div class="report-block">
+          <h3>Side-by-Side Diff: What Humans See vs. What AI Agents See</h3>
+          <div class="diff-grid">
+            <div class="diff-pane diff-pane--human">
+              <div class="diff-pane-head">
+                <h4>What Humans See</h4>
+                <span class="diff-pane-tag">Visible Rendered Text</span>
+              </div>
+              <pre id="human-diff"></pre>
+            </div>
+            <div class="diff-pane diff-pane--agent">
+              <div class="diff-pane-head">
+                <h4>What AI Agents See</h4>
+                <span class="diff-pane-tag">DOM + Hidden / Comments / Manifest</span>
+              </div>
+              <pre id="agent-diff"></pre>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">3. Ask AgentGuard Assistant</h2>
-        <p>
-          Ask the embedded Neuro SAN agent to scan a fixture, audit a peer agentic site, or explain any
-          detected cloaking, CSS steering, or prompt injection risks.
-        </p>
+        <div class="section-head">
+          <h2 id="assistant-heading">3. Ask AgentGuard Assistant</h2>
+          <p class="section-subtitle">
+            Ask the embedded Neuro SAN agent to scan a fixture, audit a peer agentic site, or explain any
+            detected cloaking, CSS steering, or prompt injection risks.
+          </p>
+        </div>
         <p class="assistant-note">
           Your messages and scan results go to the LLM provider you configure in AI model settings below (supports Mozilla Otari, Groq, OpenRouter, Google AI Studio, and OpenAI).
         </p>
-        <p id="assistant-status" role="status">
+        <p id="assistant-status" class="assistant-status" role="status">
           Connecting the assistant… If this message stays, the assistant could not load. You can still use the scanner directly.
         </p>
         <div id="agent-app">

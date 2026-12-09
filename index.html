@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="AgentGuard: 100% static browser-only trust scanner and safety gate for AI browsing agents and Open Agentic Websites.">
     <title>AgentGuard · Trust Scanner &amp; Safety Gate</title>
     <link rel="stylesheet" href="./styles.css">
@@ -13,37 +13,72 @@
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <header class="site-header">
-      <a class="brand" href="./index.html">
-        <span class="brand-mark" aria-hidden="true">AG</span>
-        <span>AgentGuard</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a href="#scanner">Scanner</a>
-        <a href="#scan-report">Audit Report</a>
-        <a href="#assistant">AgentGuard Assistant</a>
-      </nav>
+      <div class="header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">AG</span>
+          <span>AgentGuard</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a class="nav-active" href="#scanner">Scanner</a>
+          <a href="#scan-report">Audit Report</a>
+          <a href="#assistant">Assistant</a>
+        </nav>
+      </div>
     </header>
 
     <main id="main-content" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">Inspect What Humans See vs. What AI Agents See</h1>
-        <p class="hero-lead">
-          AgentGuard runs 100% in your browser with zero backend servers. It renders untrusted HTML inside a
-          <code>sandbox="allow-same-origin"</code> iframe (scripts disabled) and audits peer
-          <code>agent-manifest.json</code> / <code>.network.json</code> bundles for hidden CSS steering,
-          commercial cloaking, prompt injection, and unsafe peer policies.
-        </p>
+        <img class="hero-backdrop" src="./guard.png" alt="" aria-hidden="true">
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-content">
+          <p class="hero-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>ON DUTY · BROWSER-ONLY TRUST SCANNER</span>
+          </p>
+          <h1 id="hero-title">Inspect What Humans See vs. What AI Agents See</h1>
+          <p class="hero-lead">
+            AgentGuard stands watch 100% in your browser with zero backend servers. It renders untrusted HTML inside a
+            <code>sandbox="allow-same-origin"</code> iframe (scripts disabled) and audits peer
+            <code>agent-manifest.json</code> / <code>.network.json</code> bundles for hidden CSS steering,
+            commercial cloaking, prompt injection, and unsafe peer policies.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-btn" href="#scanner">Run Trust Audit</a>
+            <a class="secondary-btn" href="#assistant">Ask Assistant</a>
+          </div>
+        </div>
+
         <ul class="hero-pillars" aria-label="Core security guarantees">
-          <li><strong>Zero-Backend Sandbox</strong> <span>Scripts disabled during inspection</span></li>
-          <li><strong>Human vs. Agent Diff</strong> <span>Exposes hidden CSS, comments &amp; JSON-LD</span></li>
-          <li><strong>Open Agentic Web</strong> <span>Audits peer manifests &amp; network policies</span></li>
+          <li>
+            <span class="pillar-index">01</span>
+            <strong>Zero-Backend Sandbox</strong>
+            <span>Scripts disabled during DOM inspection</span>
+          </li>
+          <li>
+            <span class="pillar-index">02</span>
+            <strong>Human vs. Agent Diff</strong>
+            <span>Exposes hidden CSS, comments &amp; JSON-LD</span>
+          </li>
+          <li>
+            <span class="pillar-index">03</span>
+            <strong>Open Agentic Web</strong>
+            <span>Audits peer manifests &amp; network policies</span>
+          </li>
         </ul>
       </section>
 
       <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
         <div class="section-head">
-          <h2 id="scanner-heading">1. Choose a Target to Audit</h2>
+          <p class="section-kicker">01 · AUDIT WORKSPACE</p>
+          <h2 id="scanner-heading">Choose a Target to Audit</h2>
           <p class="section-subtitle">Click any built-in demo fixture, fetch a CORS-enabled URL, or paste raw HTML / manifest JSON.</p>
+        </div>
+
+        <div class="mode-strip" aria-label="Supported scan input modes">
+          <a class="mode-pill is-active" href="#fixture-grid">01 · Built-in Fixtures</a>
+          <a class="mode-pill" href="#url-scan-form">02 · Live URL (CORS)</a>
+          <a class="mode-pill" href="#paste-scan-form">03 · Paste HTML / JSON</a>
         </div>
 
         <div class="scanner-group">
@@ -67,7 +102,7 @@
               enterkeyhint="go"
               required
             >
-            <button type="submit" class="primary-btn">Fetch &amp; Scan URL</button>
+            <button type="submit" class="console-btn">Fetch &amp; Scan URL</button>
           </form>
 
           <form id="paste-scan-form" class="scan-form">
@@ -80,7 +115,7 @@
               aria-describedby="paste-hint"
               required
             ></textarea>
-            <button type="submit" class="primary-btn">Scan Pasted Content</button>
+            <button type="submit" class="console-btn">Scan Pasted Content</button>
           </form>
         </div>
 
@@ -92,7 +127,8 @@
       <section id="scan-report" class="card report-card" aria-labelledby="report-heading" hidden>
         <div class="report-header">
           <div class="report-meta">
-            <h2 id="report-heading">2. Safety Gate Verdict</h2>
+            <p class="section-kicker">02 · SAFETY GATE VERDICT</p>
+            <h2 id="report-heading">Trust Verdict &amp; Findings Breakdown</h2>
             <p id="report-target" class="report-target"></p>
           </div>
           <div class="verdict-summary">
@@ -129,7 +165,8 @@
 
       <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
         <div class="section-head">
-          <h2 id="assistant-heading">3. Ask AgentGuard Assistant</h2>
+          <p class="section-kicker">03 · EMBEDDED ASSISTANT</p>
+          <h2 id="assistant-heading">Ask AgentGuard Assistant</h2>
           <p class="section-subtitle">
             Ask the embedded Neuro SAN agent to scan a fixture, audit a peer agentic site, or explain any
             detected cloaking, CSS steering, or prompt injection risks.

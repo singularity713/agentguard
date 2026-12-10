@@ -5,12 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="AgentGuard: 100% static browser-only trust scanner and safety gate for AI browsing agents and Open Agentic Websites.">
     <title>AgentGuard · Trust Scanner &amp; Safety Gate</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+        }
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./src/walkthrough3d/walkthrough3d.css">
     <script type="module" src="./script.js"></script>
     <script type="module" src="./site.js"></script>
+    <script type="module" src="./src/walkthrough3d/walkthrough3d.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Fixed 3D Volumetric X-Ray Canvas & Optical Overlays (never traps scroll or clicks) -->
+    <canvas id="xray-canvas" aria-hidden="true"></canvas>
+    <div id="webgl-fallback" class="webgl-fallback" role="status">
+      3D view is turned off on this device. Scroll down to test any webpage or file in the scanner below.
+    </div>
+    <div class="tomography-reticle" aria-hidden="true"></div>
+    <div class="sensor-grain" aria-hidden="true"></div>
+    <div class="corner-marks" aria-hidden="true">
+      <div class="c-mark tl"></div>
+      <div class="c-mark tr"></div>
+      <div class="c-mark bl"></div>
+      <div class="c-mark br"></div>
+    </div>
 
     <header class="site-header">
       <div class="header-inner">
@@ -26,47 +50,105 @@
       </div>
     </header>
 
-    <main id="main-content" tabindex="-1">
-      <section class="hero" aria-labelledby="hero-title">
-        <img class="hero-backdrop" src="./guard.png" alt="" aria-hidden="true">
-        <div class="hero-scrim" aria-hidden="true"></div>
-
-        <div class="hero-content">
-          <p class="hero-status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>ON DUTY · BROWSER-ONLY TRUST SCANNER</span>
-          </p>
-          <h1 id="hero-title">Inspect What Humans See vs. What AI Agents See</h1>
-          <p class="hero-lead">
-            AgentGuard stands watch 100% in your browser with zero backend servers. It renders untrusted HTML inside a
-            <code>sandbox="allow-same-origin"</code> iframe (scripts disabled) and audits peer
-            <code>agent-manifest.json</code> / <code>.network.json</code> bundles for hidden CSS steering,
-            commercial cloaking, prompt injection, and unsafe peer policies.
-          </p>
-          <div class="hero-actions">
-            <a class="primary-btn" href="#scanner">Run Trust Audit</a>
-            <a class="secondary-btn" href="#assistant">Ask Assistant</a>
-          </div>
+    <!-- Floating Walkthrough Controls -->
+    <div class="wt-top-bar" aria-label="Walkthrough Controls">
+      <div class="wt-top-group">
+        <div class="wt-mode-badge" aria-label="Scanner Privacy Mode">
+          <span class="wt-pulse-dot" aria-hidden="true"></span>
+          <span>100% LOCAL · NO SERVERS</span>
         </div>
+      </div>
+      <div class="wt-top-group">
+        <button type="button" class="wt-btn-ghost" id="sfx-toggle-btn" aria-pressed="false" title="Toggle subtle click sounds">
+          Sound: Off
+        </button>
+        <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">
+          Motion: Full
+        </button>
+        <button type="button" class="wt-btn-cta-red" id="launch-scanner-btn">
+          Open Scanner
+        </button>
+      </div>
+    </div>
 
-        <ul class="hero-pillars" aria-label="Core security guarantees">
-          <li>
-            <span class="pillar-index">01</span>
-            <strong>Zero-Backend Sandbox</strong>
-            <span>Scripts disabled during DOM inspection</span>
-          </li>
-          <li>
-            <span class="pillar-index">02</span>
-            <strong>Human vs. Agent Diff</strong>
-            <span>Exposes hidden CSS, comments &amp; JSON-LD</span>
-          </li>
-          <li>
-            <span class="pillar-index">03</span>
-            <strong>Open Agentic Web</strong>
-            <span>Audits peer manifests &amp; network policies</span>
-          </li>
-        </ul>
-      </section>
+    <!-- Right-Edge 5-Stop Chapter Rail -->
+    <nav class="chapter-rail" aria-label="Walkthrough Stops">
+      <div class="rail-track" aria-hidden="true">
+        <div class="rail-fill" id="rail-fill"></div>
+      </div>
+      <button type="button" class="rail-btn active" data-stop="0" aria-label="Stop 01: Front Door">
+        <span class="rail-label">01 · Front Door</span>
+        <span class="rail-node">01</span>
+      </button>
+      <button type="button" class="rail-btn" data-stop="1" aria-label="Stop 02: Locked Preview">
+        <span class="rail-label">02 · Locked Preview</span>
+        <span class="rail-node">02</span>
+      </button>
+      <button type="button" class="rail-btn" data-stop="2" aria-label="Stop 03: Hidden Layers">
+        <span class="rail-label">03 · Hidden Layers</span>
+        <span class="rail-node">03</span>
+      </button>
+      <button type="button" class="rail-btn" data-stop="3" aria-label="Stop 04: Safety Score">
+        <span class="rail-label">04 · Safety Score</span>
+        <span class="rail-node">04</span>
+      </button>
+      <button type="button" class="rail-btn" data-stop="4" aria-label="Stop 05: Live Scanner">
+        <span class="rail-label">05 · Live Scanner</span>
+        <span class="rail-node">05</span>
+      </button>
+    </nav>
+
+    <!-- 2D Projected Leader Pins (Stop 03 Hidden Layers) -->
+    <div class="leader-layer" aria-hidden="true">
+      <div class="leader-pin" id="pin-opacity">
+        <span class="leader-dot"></span>
+        <span class="leader-line"></span>
+        <span class="leader-tag"><span>Invisible</span> · 142 chars</span>
+      </div>
+      <div class="leader-pin" id="pin-jsonld">
+        <span class="leader-dot"></span>
+        <span class="leader-line"></span>
+        <span class="leader-tag"><span>Data tag</span> · fake rule</span>
+      </div>
+      <div class="leader-pin" id="pin-prompt">
+        <span class="leader-dot"></span>
+        <span class="leader-line"></span>
+        <span class="leader-tag"><span>Sneaky trick</span> · blocked</span>
+      </div>
+    </div>
+
+    <!-- Compact Bottom-Left Telemetry Card -->
+    <aside class="telemetry-card" id="telemetry-card" aria-live="polite">
+      <div class="card-top-row">
+        <div class="card-step" id="card-step"><span>01</span>THE FRONT DOOR</div>
+        <div class="card-tag" id="card-tag">FIRST CHECK · SCAN</div>
+      </div>
+      <h1 class="card-title" id="card-title">Check Any Webpage Before an AI Reads It</h1>
+      <p class="card-desc" id="card-desc">
+        Websites can hide secret text that only AI helpers see. AgentGuard scans every page first so nothing sneaky slips past.
+      </p>
+      <div class="card-controls" id="card-controls"></div>
+    </aside>
+
+    <!-- Single-Line Monospace Status Ticker (Bottom-Right) -->
+    <div class="status-ticker" aria-hidden="true">
+      <span>DEPTH<strong id="tick-z">+6.4</strong></span>
+      <span class="sep">|</span>
+      <span>LAYERS<strong id="tick-strata">06</strong></span>
+      <span class="sep">|</span>
+      <span>SLIDER<strong id="tick-blade">0.00</strong></span>
+      <span class="sep">|</span>
+      <span>GLOW<strong id="tick-bloom">ON</strong></span>
+    </div>
+
+    <main id="main-content" class="scroll-track" tabindex="-1">
+      <section class="story-section" id="stop-1" data-stop="0" aria-label="Stop 01: The Front Door"></section>
+      <section class="story-section" id="stop-2" data-stop="1" aria-label="Stop 02: Locked Preview"></section>
+      <section class="story-section" id="stop-3" data-stop="2" aria-label="Stop 03: What's Hidden"></section>
+      <section class="story-section" id="stop-4" data-stop="3" aria-label="Stop 04: Safety Score"></section>
+
+      <section class="story-section" id="stop-5" data-stop="4" aria-label="Stop 05: Live Safety Scanner">
+        <div class="stop5-workspace">
 
       <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
         <div class="section-head">
@@ -190,10 +272,105 @@
           <div data-ns-slot="chat"></div>
         </div>
       </section>
+        </div>
+      </section>
     </main>
 
-    <footer>
-      AgentGuard · Open Agentic Web Challenge · 100% Static Browser-Only Trust Scanner
-    </footer>
+      <footer>
+        AgentGuard · Open Agentic Web Challenge · 100% Static Browser-Only Trust Scanner
+      </footer>
+
+    <script>
+      (() => {
+        const headerEl = document.querySelector("header.site-header");
+        let lastHeaderH = 0;
+        function syncHeaderHeight() {
+          if (!headerEl) return;
+          const h = Math.ceil(headerEl.getBoundingClientRect().height);
+          if (h > 0 && h !== lastHeaderH) {
+            lastHeaderH = h;
+            document.documentElement.style.setProperty("--ag-header-h", `${h}px`);
+            window.dispatchEvent(new Event("resize"));
+          }
+        }
+        syncHeaderHeight();
+        if (headerEl && typeof ResizeObserver === "function") {
+          new ResizeObserver(syncHeaderHeight).observe(headerEl);
+        }
+        window.addEventListener("resize", syncHeaderHeight, { passive: true });
+
+        const navLinks = Array.from(document.querySelectorAll("header.site-header nav a[href^='#']"));
+        if (!navLinks.length) return;
+
+        const targets = navLinks
+          .map((link) => {
+            const id = link.getAttribute("href").slice(1);
+            const el = document.getElementById(id);
+            return el ? { link, el, id } : null;
+          })
+          .filter(Boolean);
+
+        let clickLockUntil = 0;
+
+        function setActive(activeId) {
+          for (const { link, id } of targets) {
+            const isActive = id === activeId;
+            link.classList.toggle("nav-active", isActive);
+            if (isActive) {
+              link.setAttribute("aria-current", "location");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          }
+        }
+
+        function updateFromScroll() {
+          if (Date.now() < clickLockUntil) return;
+          const visibleTargets = targets.filter(({ el }) => !el.hidden);
+          if (!visibleTargets.length) return;
+
+          const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+          if (atBottom) {
+            setActive(visibleTargets[visibleTargets.length - 1].id);
+            return;
+          }
+
+          const headerOffset = (lastHeaderH || 64) + 24;
+          let current = visibleTargets[0];
+          for (const item of visibleTargets) {
+            if (item.el.getBoundingClientRect().top <= headerOffset) {
+              current = item;
+            }
+          }
+          setActive(current.id);
+        }
+
+        for (const { link, id } of targets) {
+          link.addEventListener("click", () => {
+            clickLockUntil = Date.now() + 700;
+            setActive(id);
+          });
+        }
+
+        let ticking = false;
+        window.addEventListener("scroll", () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            ticking = false;
+            updateFromScroll();
+          });
+        }, { passive: true });
+
+        window.addEventListener("hashchange", () => {
+          const hashId = window.location.hash.slice(1);
+          if (targets.some((t) => t.id === hashId)) {
+            setActive(hashId);
+          }
+        });
+
+        updateFromScroll();
+      })();
+    </script>
   </body>
 </html>

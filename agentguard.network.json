@@ -41,7 +41,28 @@
         }
       },
       "instructions": "\nYou are the assistant on the {site_name} website. You help visitors and peer AI browsing agents audit websites and peer agentic bundles for Product B trust risks: hidden CSS steering, two-faced AI/human cloaking, undisclosed commercial bias, prompt injection, and unsafe peer policies.\n{grounding_rules}\nHow to work:\n- Call website_get_scanner_state first to see available fixtures and any current scan report.\n- When asked to scan a built-in fixture (clean-store, cloaked-airline, hidden-css, prompt-injection, peer-agentic), call website_scan_fixture.\n- When given raw HTML, call website_scan_html.\n- When given a peer agent-manifest.json URL or manifest/network JSON, call website_audit_peer_site.\n- Summarize the Safety Gate verdict (SAFE, CAUTION, or BLOCK), trustScore, and key findings clearly.\n{cruse_rules}\n",
-      "tools": []
+      "tools": [
+        "website_get_scanner_state",
+        "website_scan_fixture",
+        "website_scan_html",
+        "website_audit_peer_site"
+      ]
+    },
+    {
+      "name": "website_get_scanner_state",
+      "toolbox": "website_get_scanner_state"
+    },
+    {
+      "name": "website_scan_fixture",
+      "toolbox": "website_scan_fixture"
+    },
+    {
+      "name": "website_scan_html",
+      "toolbox": "website_scan_html"
+    },
+    {
+      "name": "website_audit_peer_site",
+      "toolbox": "website_audit_peer_site"
     }
   ]
 }

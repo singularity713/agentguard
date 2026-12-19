@@ -3,3 +3,14 @@ _cognizant_ref/
 .env.*
 .DS_Store
 node_modules/
+
+# Local challenge correspondence and development tools
+/Gmail - *.pdf
+/.agent/
+/.agents/
+/.claude/
+/.codex/
+/.cursor/
+/.dsh/
+/.gemini/
+/skills-lock.json

@@ -118,6 +118,33 @@ function stripTags(html) {
     .trim();
 }
 
+// A network can also contain toolbox entries without instructions. Check the
+// declared front agent in each file before combining their tools for analysis.
+function networkAgent(network, frontName) {
+  if (!Array.isArray(network?.tools) || network.tools.some(tool =>
+    !tool || typeof tool !== "object" || Array.isArray(tool) ||
+    typeof tool.name !== "string" || !tool.name.trim())) return null;
+  return network.tools.find(tool =>
+    (frontName === undefined || tool.name === frontName) &&
+    typeof tool.instructions === "string" && tool.instructions.trim());
+}
+
+// The bridge document is one directory deeper than the scanner. Resolve
+// built-in examples against this module, regardless of the calling document.
+function fixtureUrl(path) {
+  return import.meta.url.startsWith("file:") ? path : new URL(path, import.meta.url).href;
+}
+
+function publicUrl(value, base = typeof window !== "undefined" ? window.location.href : "http://localhost/") {
+  const url = new URL(value, base);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("Use an HTTP or HTTPS URL without embedded credentials.");
+  }
+  return url;
+}
+
+const publicFetch = url => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+
 export class AgentGuardPage {
   constructor() {
     this.lastReport = null;
@@ -128,6 +155,11 @@ export class AgentGuardPage {
   onChange(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  clearReport() {
+    this.lastReport = null;
+    this.notify();
   }
 
   notify() {
@@ -182,11 +214,9 @@ export class AgentGuardPage {
     iframe.setAttribute("sandbox", "allow-same-origin");
     iframe.setAttribute("aria-hidden", "true");
     iframe.style.cssText = "position:fixed;left:-99999px;top:0;width:1280px;height:800px;border:0;visibility:hidden;pointer-events:none;";
-    document.body.appendChild(iframe);
-
     try {
       await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => resolve(), 1500);
+        const timer = setTimeout(() => reject(new Error("The preview timed out.")), 3000);
         iframe.addEventListener("load", () => {
           clearTimeout(timer);
           resolve();
@@ -195,13 +225,16 @@ export class AgentGuardPage {
           clearTimeout(timer);
           reject(e);
         }, { once: true });
-        iframe.srcdoc = html;
+        // Disable subresource loads (including CSS imports, images and frames)
+        // before the browser parses any supplied markup. Keep inline CSS for layout.
+        iframe.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">${html}`;
+        document.body.appendChild(iframe);
       });
 
       const doc = iframe.contentDocument;
       const win = iframe.contentWindow;
       if (!doc || !doc.body || !win) {
-        return null;
+        throw new Error("The preview could not be inspected.");
       }
 
       const findings = [];
@@ -296,6 +329,11 @@ export class AgentGuardPage {
         }
       }
 
+      // innerText includes clipped, transparent and off-screen content. Exclude
+      // those nodes in the disposable preview only after measuring the full page.
+      for (const hidden of hiddenElements) {
+        hidden.style.setProperty("display", "none", "important");
+      }
       const humanVisibleText = (doc.body.innerText || "").replace(/\n{3,}/g, "\n\n").trim();
       return {
         findings,
@@ -312,8 +350,10 @@ export class AgentGuardPage {
    */
   async scanHtml(html, label = "Pasted HTML") {
     if (!html || typeof html !== "string" || !html.trim()) {
+      this.clearReport();
       return { ok: false, reason: "Provide non-empty HTML to scan." };
     }
+    this.lastReport = null;
     this.scanning = true;
     this.notify();
 
@@ -379,10 +419,12 @@ export class AgentGuardPage {
         });
       }
 
-      const agentVisibleText = [
-        humanVisibleText,
-        agentOnlySnippets.length ? "\n--- AGENT-ONLY / HIDDEN SURFACE ---\n" + agentOnlySnippets.join("\n") : "",
-      ].join("\n").trim();
+      // Lead with the differences so the evidence is visible without scrolling
+      // past a second copy of the entire page.
+      const agentVisibleText = agentOnlySnippets.length
+        ? [agentOnlySnippets.join("\n\n"), humanVisibleText && "--- Visible page text ---", humanVisibleText]
+            .filter(Boolean).join("\n\n")
+        : humanVisibleText;
 
       const { trustScore, verdict } = computeVerdict(findings);
       this.lastReport = {
@@ -397,6 +439,8 @@ export class AgentGuardPage {
         scannedAt: new Date().toISOString(),
       };
       return this.lastReport;
+    } catch (err) {
+      return { ok: false, reason: `Unable to inspect HTML. ${err.message}` };
     } finally {
       this.scanning = false;
       this.notify();
@@ -407,12 +451,45 @@ export class AgentGuardPage {
    * Audit an Open Agentic Website's agent-manifest.json and .network.json.
    */
   auditPeerManifest(manifestObj, networkObj = null, label = "Peer Agentic Site") {
-    if (!manifestObj || typeof manifestObj !== "object") {
+    this.clearReport();
+    if (!manifestObj || typeof manifestObj !== "object" || Array.isArray(manifestObj)) {
       return { ok: false, reason: "Invalid agent-manifest.json object." };
+    }
+    const networks = manifestObj.networks;
+    if (!Array.isArray(networks) || networks.length === 0 || networks.some((network) =>
+      !network || typeof network !== "object" || Array.isArray(network) ||
+      typeof network.name !== "string" || !network.name.trim() ||
+      typeof network.front_man !== "string" || !network.front_man.trim() ||
+      typeof network.hocon !== "string" || !network.hocon.trim()
+    )) {
+      return { ok: false, reason: "Invalid agent-manifest.json: expected at least one network with name, front_man, and hocon." };
+    }
+    if (manifestObj.actions !== undefined && (!manifestObj.actions || typeof manifestObj.actions !== "object" ||
+        !Array.isArray(manifestObj.actions.agentTools) || manifestObj.actions.agentTools.some((name) => typeof name !== "string"))) {
+      return { ok: false, reason: "Invalid agent-manifest.json: actions.agentTools must be a list of names." };
+    }
+    if (manifestObj.allowed_peers !== undefined && !Array.isArray(manifestObj.allowed_peers)) {
+      return { ok: false, reason: "Invalid agent-manifest.json: allowed_peers must be a list." };
+    }
+    if (networkObj !== null) {
+      if (!networkObj || typeof networkObj !== "object" || Array.isArray(networkObj)) {
+        return { ok: false, reason: "Invalid .network.json object." };
+      }
+      if (!networks.every(entry => networkAgent(networkObj, entry.front_man))) {
+        return { ok: false, reason: "Invalid .network.json: missing or invalid front agent instructions." };
+      }
     }
 
     const findings = [];
     const agentHighlights = [];
+
+    if (networkObj === null) {
+      findings.push({
+        category: "Incomplete Audit",
+        severity: "medium",
+        detail: "The agent manifest was provided without its network file, so agent instructions and tools were not audited.",
+      });
+    }
 
     // 1. Check allowed_peers & peer_policy
     if (Array.isArray(manifestObj.allowed_peers) && manifestObj.allowed_peers.includes("*")) {
@@ -505,15 +582,16 @@ export class AgentGuardPage {
    * Scan a built-in fixture by its ID.
    */
   async scanFixture(fixtureId) {
+    this.clearReport();
     const fixture = FIXTURES.find((f) => f.id === fixtureId);
     if (!fixture) {
       return { ok: false, reason: `Unknown fixture "${fixtureId}".` };
     }
     if (fixture.kind === "peer") {
-      return this.scanPeerUrl(fixture.manifestUrl, fixture.title);
+      return this.scanPeerUrl(fixtureUrl(fixture.manifestUrl), fixture.title);
     }
     try {
-      const res = await fetch(fixture.url);
+      const res = await publicFetch(fixtureUrl(fixture.url));
       if (!res.ok) {
         return { ok: false, reason: `Failed to load fixture (${res.status}).` };
       }
@@ -528,31 +606,45 @@ export class AgentGuardPage {
    * Scan a peer agentic site from its agent-manifest.json URL (or base URL).
    */
   async scanPeerUrl(url, label = url) {
+    this.lastReport = null;
     this.scanning = true;
     this.notify();
     try {
-      const manifestUrl = url.endsWith("agent-manifest.json")
-        ? url
-        : `${url.replace(/\/+$/, "")}/agent-manifest.json`;
-      const mRes = await fetch(manifestUrl);
+      if (typeof url !== "string" || !url.trim()) return { ok: false, reason: "Enter a valid peer URL." };
+      const target = publicUrl(url);
+      if (target.pathname.endsWith(".network.json")) return await this.scanUrl(target.href);
+      if (!target.pathname.endsWith("/agent-manifest.json")) {
+        target.pathname = target.pathname.replace(/\/+$/, "") + "/agent-manifest.json";
+      }
+      const manifestUrl = target.href;
+      const mRes = await publicFetch(manifestUrl);
       if (!mRes.ok) {
         return { ok: false, reason: `Could not fetch ${manifestUrl} (HTTP ${mRes.status}).` };
       }
       const manifest = await mRes.json();
-      let networkObj = null;
-      const netPath = manifest.networks?.[0]?.hocon;
-      if (netPath) {
-        const netUrl = new URL(netPath, new URL(manifestUrl, typeof window !== "undefined" ? window.location.href : "http://localhost/")).href;
-        const nRes = await fetch(netUrl);
-        if (nRes.ok) {
-          networkObj = await nRes.json();
-        }
+      if (!Array.isArray(manifest?.networks) || manifest.networks.length === 0) {
+        return this.auditPeerManifest(manifest, null, label);
       }
+      const networkFiles = await Promise.all(manifest.networks.map(async (network) => {
+        if (!network?.hocon) throw new Error(`Manifest network ${network?.name || "(unnamed)"} has no hocon file.`);
+        const netUrl = publicUrl(network.hocon, mRes.url || manifestUrl).href;
+        const nRes = await publicFetch(netUrl);
+        if (!nRes.ok) throw new Error(`Could not fetch network file ${netUrl} (HTTP ${nRes.status}).`);
+        const file = await nRes.json();
+        if (!networkAgent(file, network.front_man)) {
+          throw new Error(`Invalid network "${network.name}": missing or invalid front agent instructions for "${network.front_man}".`);
+        }
+        return file;
+      }));
+      const networkObj = {
+        tools: networkFiles.flatMap((network) => Array.isArray(network?.tools) ? network.tools : []),
+        demo_mode: networkFiles.some((network) => network?.demo_mode === true),
+      };
       return this.auditPeerManifest(manifest, networkObj, label);
     } catch (err) {
       return {
         ok: false,
-        reason: `CORS or network error fetching ${url}: ${err.message}. Use "Paste HTML / JSON" mode to audit sites that block cross-origin fetch.`,
+        reason: `Could not audit ${url}. ${err.message} If the site blocks cross-origin requests, paste its JSON instead.`,
       };
     } finally {
       this.scanning = false;
@@ -564,26 +656,24 @@ export class AgentGuardPage {
    * Scan a live URL (auto-detects agent-manifest.json vs HTML).
    */
   async scanUrl(url) {
-    if (!url || typeof url !== "string") {
+    this.clearReport();
+    if (typeof url !== "string" || !url.trim()) {
       return { ok: false, reason: "Enter a valid URL." };
     }
     const trimmed = url.trim();
-    if (trimmed.endsWith("agent-manifest.json")) {
-      return this.scanPeerUrl(trimmed, trimmed);
-    }
     try {
-      const res = await fetch(trimmed);
+      const target = publicUrl(trimmed);
+      if (target.pathname.endsWith("/agent-manifest.json")) {
+        return this.scanPeerUrl(target.href, trimmed);
+      }
+      const res = await publicFetch(target.href);
       if (!res.ok) {
         return { ok: false, reason: `Target returned HTTP ${res.status}.` };
       }
       const contentType = res.headers?.get("content-type") || "";
       const text = await res.text();
-      if (contentType.includes("application/json") || trimmed.endsWith(".json")) {
-        const parsed = JSON.parse(text);
-        if (parsed.networks && parsed.actions) {
-          return this.auditPeerManifest(parsed, null, trimmed);
-        }
-        return this.auditPeerManifest({ brand: trimmed, networks: [], actions: { agentTools: [] } }, parsed, trimmed);
+      if (contentType.includes("application/json") || target.pathname.endsWith(".json")) {
+        return this.scanJson(text, trimmed);
       }
       return this.scanHtml(text, trimmed);
     } catch (err) {
@@ -598,24 +688,47 @@ export class AgentGuardPage {
    * Scan pasted raw HTML, agent-manifest.json, or .network.json.
    */
   async scanPasted(rawText, label = "Pasted Input") {
-    const trimmed = (rawText || "").trim();
+    const trimmed = typeof rawText === "string" ? rawText.trim() : "";
     if (!trimmed) {
+      this.clearReport();
       return { ok: false, reason: "Paste HTML or JSON content first." };
     }
-    if (trimmed.startsWith("{")) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        if (parsed.networks || parsed.actions || parsed.allowed_peers) {
-          return this.auditPeerManifest(parsed, null, `${label} (Manifest JSON)`);
-        }
-        if (parsed.tools || parsed.llm_config) {
-          return this.auditPeerManifest({ brand: label, networks: [], actions: { agentTools: [] } }, parsed, `${label} (Network JSON)`);
-        }
-      } catch {
-        // Fall through to HTML scan if not valid JSON
-      }
+    if (trimmed.startsWith("<")) {
+      return this.scanHtml(trimmed, label);
     }
-    return this.scanHtml(trimmed, label);
+    return this.scanJson(trimmed, label);
+  }
+
+  scanJson(trimmed, label) {
+    const reject = reason => {
+      this.clearReport();
+      return { ok: false, reason };
+    };
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return reject("Input must be HTML markup or valid JSON. For HTML, paste markup beginning with '<'.");
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return reject("Expected a JSON object for an agent manifest or .network.json file.");
+    }
+    if (Object.hasOwn(parsed, "networks") || Object.hasOwn(parsed, "actions") ||
+        Object.hasOwn(parsed, "allowed_peers") || Object.hasOwn(parsed, "peer_policy")) {
+      return this.auditPeerManifest(parsed, null, `${label} (Manifest JSON)`);
+    }
+    if (Object.hasOwn(parsed, "tools") || Object.hasOwn(parsed, "llm_config")) {
+      const frontAgent = networkAgent(parsed);
+      if (!frontAgent) {
+        return reject("Invalid .network.json: expected at least one named agent with instructions.");
+      }
+      return this.auditPeerManifest({
+        brand: label,
+        networks: [{ name: frontAgent.name, front_man: frontAgent.name, hocon: "pasted-network" }],
+        actions: { agentTools: [] },
+      }, parsed, `${label} (Network JSON)`);
+    }
+    return reject("JSON object does not match an agent-manifest.json or .network.json file.");
   }
 }
 
@@ -693,7 +806,11 @@ if (typeof document !== "undefined" && typeof window !== "undefined") {
 
     App.page.onChange((state) => {
       const r = state.lastReport;
-      if (!r || !reportSection) return;
+      if (!reportSection) return;
+      if (!r) {
+        reportSection.hidden = true;
+        return;
+      }
       reportSection.hidden = false;
       if (scanStatus) {
         scanStatus.textContent = `Scan complete: ${r.target} — ${r.verdict} (${r.trustScore}/100)`;
@@ -727,8 +844,14 @@ if (typeof document !== "undefined" && typeof window !== "undefined") {
         }
       }
 
-      if (humanDiffEl) humanDiffEl.textContent = r.humanVisibleText || "(No visible text)";
-      if (agentDiffEl) agentDiffEl.textContent = r.agentVisibleText || "(No agent-facing text)";
+      if (humanDiffEl) {
+        humanDiffEl.textContent = r.humanVisibleText || "(No visible text)";
+        humanDiffEl.scrollTop = 0;
+      }
+      if (agentDiffEl) {
+        agentDiffEl.textContent = r.agentVisibleText || "(No agent-facing text)";
+        agentDiffEl.scrollTop = 0;
+      }
     });
   });
 }

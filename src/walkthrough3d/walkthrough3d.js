@@ -8,14 +8,14 @@ const STOPS = [
     name: 'THE FRONT DOOR',
     tag: 'FIRST CHECK · SCAN',
     title: 'Check Any Webpage Before an AI Reads It',
-    body: 'Websites can hide secret text that only AI helpers see. AgentGuard scans every page first so nothing sneaky slips past.',
+    body: 'Compare the prices people see with the hidden instructions an AI might read. Try the FareCompare flight search below.',
   },
   {
     num: '02',
     name: 'LOCKED PREVIEW',
-    tag: 'ALL CODE TURNED OFF',
-    title: 'Preview Untrusted Pages With Code Turned Off',
-    body: 'We open the page inside a locked preview where no code can run. Nothing can load, steal your data, or change your screen.',
+    tag: 'SCRIPTS BLOCKED',
+    title: 'Inspect a Page Without Running Its Scripts',
+    body: 'A sandboxed preview keeps inline styles so the scanner can measure hidden text. Content added by scripts or external styles may be missing.',
   },
   {
     num: '03',
@@ -86,7 +86,6 @@ export function initWalkthrough3D() {
   const tickBlade = document.getElementById('tick-blade');
   const sfxBtn = document.getElementById('sfx-toggle-btn');
   const motionBtn = document.getElementById('motion-toggle-btn');
-  const launchScannerBtn = document.getElementById('launch-scanner-btn');
 
   let lastBladeDetent = -1;
   function updateBladeFromPercent(pct, fromUser = false) {
@@ -288,8 +287,6 @@ export function initWalkthrough3D() {
     railClickHandlers.push([btn, handler]);
   });
 
-  const onLaunchScanner = () => jumpToStop(4);
-  if (launchScannerBtn) launchScannerBtn.addEventListener('click', onLaunchScanner);
   if (sfxBtn) sfxBtn.addEventListener('click', onSfxToggle);
   if (motionBtn) motionBtn.addEventListener('click', onMotionToggle);
   window.addEventListener('keydown', onKeyDown);
@@ -313,7 +310,6 @@ export function initWalkthrough3D() {
   function destroy() {
     unsubscribeScanner();
     railClickHandlers.forEach(([btn, handler]) => btn.removeEventListener('click', handler));
-    if (launchScannerBtn) launchScannerBtn.removeEventListener('click', onLaunchScanner);
     if (sfxBtn) sfxBtn.removeEventListener('click', onSfxToggle);
     if (motionBtn) motionBtn.removeEventListener('click', onMotionToggle);
     window.removeEventListener('keydown', onKeyDown);

@@ -15,9 +15,15 @@
     </script>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="./src/walkthrough3d/walkthrough3d.css">
+    <link rel="agent-manifest" href="./agent-manifest.json">
     <script type="module" src="./script.js"></script>
     <script type="module" src="./site.js"></script>
-    <script type="module" src="./src/walkthrough3d/walkthrough3d.js"></script>
+    <script type="module">
+      // The scanner and chat must start even if the optional 3D CDN is unavailable.
+      import("./src/walkthrough3d/walkthrough3d.js").catch(() => {
+        document.body.classList.add("scanner-only");
+      });
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -55,7 +61,7 @@
       <div class="wt-top-group">
         <div class="wt-mode-badge" aria-label="Scanner Privacy Mode">
           <span class="wt-pulse-dot" aria-hidden="true"></span>
-          <span>100% LOCAL · NO SERVERS</span>
+          <span>IN-BROWSER SCANNER</span>
         </div>
       </div>
       <div class="wt-top-group">
@@ -65,9 +71,9 @@
         <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">
           Motion: Full
         </button>
-        <button type="button" class="wt-btn-cta-red" id="launch-scanner-btn">
+        <a href="#scanner" class="wt-btn-cta-red" id="launch-scanner-btn">
           Open Scanner
-        </button>
+        </a>
       </div>
     </div>
 
@@ -125,7 +131,7 @@
       </div>
       <h1 class="card-title" id="card-title">Check Any Webpage Before an AI Reads It</h1>
       <p class="card-desc" id="card-desc">
-        Websites can hide secret text that only AI helpers see. AgentGuard scans every page first so nothing sneaky slips past.
+        Compare the prices people see with the hidden instructions an AI might read. Try the FareCompare flight search below.
       </p>
       <div class="card-controls" id="card-controls"></div>
     </aside>
@@ -154,7 +160,7 @@
         <div class="section-head">
           <p class="section-kicker">01 · AUDIT WORKSPACE</p>
           <h2 id="scanner-heading">Choose a Target to Audit</h2>
-          <p class="section-subtitle">Click any built-in demo fixture, fetch a CORS-enabled URL, or paste raw HTML / manifest JSON.</p>
+          <p class="section-subtitle">Try FareCompare, then Harbor Goods for a clean comparison. All five examples use fictional data. No API key is needed for scans.</p>
         </div>
 
         <div class="mode-strip" aria-label="Supported scan input modes">
@@ -189,7 +195,7 @@
 
           <form id="paste-scan-form" class="scan-form">
             <label for="scan-paste-input">Paste Raw HTML, agent-manifest.json, or .network.json</label>
-            <p class="field-hint" id="paste-hint">Ideal for sites without CORS headers or testing local markup snippets.</p>
+            <p class="field-hint" id="paste-hint">The preview uses inline styles. Scripts and external stylesheets are blocked, so the result can differ from the live page.</p>
             <textarea
               id="scan-paste-input"
               name="raw"
@@ -346,7 +352,13 @@
         }
 
         for (const { link, id } of targets) {
-          link.addEventListener("click", () => {
+          link.addEventListener("click", (event) => {
+            if (id === "scan-report" && document.getElementById(id).hidden) {
+              event.preventDefault();
+              document.getElementById("scanner").scrollIntoView();
+              document.getElementById("scan-status").textContent = "Run a scan first to see the audit report.";
+              return;
+            }
             clickLockUntil = Date.now() + 700;
             setActive(id);
           });

@@ -208,6 +208,7 @@ body.is-stop-5 .wt-top-bar .wt-top-group {
 }
 
 .wt-btn-cta-red {
+  text-decoration: none;
   font-family: var(--wt-font-mono);
   font-size: 10.5px;
   font-weight: 600;
@@ -774,8 +775,18 @@ body.is-stop-5 .status-ticker {
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
 }
+
+/* Keep the scanner usable when the presentation module cannot load. */
+body.scanner-only :is(.story-section:not(#stop-5), .telemetry-card, .wt-top-bar,
+    .chapter-rail, .status-ticker, .leader-layer, #xray-canvas, .tomography-reticle,
+    .corner-marks, .sensor-grain) {
+  display: none;
+}
+
+body.scanner-only #stop-5.story-section { padding: 0; }
 
 /* WebGL Fallback */
 .webgl-fallback {
@@ -802,7 +813,8 @@ body.is-stop-5 .status-ticker {
    MOBILE RESPONSIVE FLOOR (< 768px)
    ========================================================================= */
 @media (max-width: 768px) {
-  .wt-top-bar { top: 68px; left: 14px; right: 14px; }
+  .wt-top-bar { left: 14px; right: 14px; }
+  body.is-stop-5 .chapter-rail { display: none; }
   .wt-mode-badge { display: none; }
   .wt-btn-ghost { padding: 6px 8px; font-size: 9px; }
   .wt-btn-cta-red { padding: 7px 10px; font-size: 9.5px; }

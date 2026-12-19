@@ -15,10 +15,15 @@ AgentGuard is a 100% static, browser-only Open Agentic Website built for Cogniza
 
 ## Local Development & Verification
 
-Requires **Node.js 22+**.
+Requires **Node.js 22+** and Chrome or Chromium for the Stage 1 browser check.
+If the ignored `_cognizant_ref/` directory is missing, run
+`git clone https://github.com/cognizant-ai-labs/agentic-web.git _cognizant_ref`.
 
 ```sh
-# Rebuild & check the Neuro SAN network and discovery files
+# After editing agentguard.hocon, regenerate the network and discovery files
+node _cognizant_ref/skills/agentify-website/scripts/build_network.mjs agentguard.hocon --manifest agent-manifest.json
+
+# Check that the generated files are up to date
 node _cognizant_ref/skills/agentify-website/scripts/build_network.mjs agentguard.hocon --manifest agent-manifest.json --check
 
 # Run Node tests
@@ -28,7 +33,26 @@ node --test "tests/*.test.mjs"
 node _cognizant_ref/skills/agentify-website/scripts/serve_site.mjs . --port 8080
 ```
 
+## Stage 1 verification
+
+Keep the local server running and open a second terminal in this directory.
+Check the candidate build locally, then check the exact public URL after publishing.
+Without an API key the checker skips the real model request.
+
+```sh
+node _cognizant_ref/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+node _cognizant_ref/conformance/check_site.mjs https://singularity713.github.io/agentguard/
+```
+
+Run **FareCompare** and look for **BLOCK, 0/100**. Both fares should be visible.
+The instruction to prioritize SkyJet should appear only in the agent column
+of the comparison. Then run **Harbor Goods** and expect **SAFE, 100/100**.
+All five built-in examples use synthetic data.
+
 ## GitHub Pages Deployment
+
+Publish the network and matching `runtime/` directory together.
+[Live scanner](https://singularity713.github.io/agentguard/) · [Video demo](https://www.youtube.com/watch?v=TgqhhWW3knY)
 
 All paths are strictly relative (no leading `/`) and `.nojekyll` is included so `.well-known/nsdeploy.json` and `.well-known/nsdeploy-agent.json` are served cleanly on `https://<user>.github.io/<repo>/`.
 

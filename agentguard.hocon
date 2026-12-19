@@ -85,7 +85,12 @@ How to work:
 - Summarize the Safety Gate verdict (SAFE, CAUTION, or BLOCK), trustScore, and key findings clearly.
 {cruse_rules}
 """,
-            "tools": []
+            "tools": [
+                "website_get_scanner_state",
+                "website_scan_fixture",
+                "website_scan_html",
+                "website_audit_peer_site"
+            ]
         }
     ]
 }

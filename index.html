@@ -5,14 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="AgentGuard: 100% static browser-only trust scanner and safety gate for AI browsing agents and Open Agentic Websites.">
     <title>AgentGuard · Trust Scanner &amp; Safety Gate</title>
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
-          "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
-        }
-      }
-    </script>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="./src/walkthrough3d/walkthrough3d.css">
     <link rel="stylesheet" href="./flight-demo.css">
@@ -20,30 +12,14 @@
     <script type="module" src="./script.js"></script>
     <script type="module" src="./site.js"></script>
     <script type="module">
-      // The scanner and chat must start even if the optional 3D CDN is unavailable.
-      if (location.hash === "#flight-demo") {
-        document.body.classList.add("scanner-only");
-      } else import("./src/walkthrough3d/walkthrough3d.js").catch(() => {
-        document.body.classList.add("scanner-only");
-      });
+      // Keep the scanner available even if the presentation files fail to load.
+      import("./src/walkthrough3d/walkthrough3d.js").then(({ initWalkthrough3D }) => {
+        initWalkthrough3D();
+      }).catch(() => document.body.classList.add("scanner-only"));
     </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-
-    <!-- Fixed 3D Volumetric X-Ray Canvas & Optical Overlays (never traps scroll or clicks) -->
-    <canvas id="xray-canvas" aria-hidden="true"></canvas>
-    <div id="webgl-fallback" class="webgl-fallback" role="status">
-      3D view is turned off on this device. Scroll down to test any webpage or file in the scanner below.
-    </div>
-    <div class="tomography-reticle" aria-hidden="true"></div>
-    <div class="sensor-grain" aria-hidden="true"></div>
-    <div class="corner-marks" aria-hidden="true">
-      <div class="c-mark tl"></div>
-      <div class="c-mark tr"></div>
-      <div class="c-mark bl"></div>
-      <div class="c-mark br"></div>
-    </div>
 
     <header class="site-header">
       <div class="header-inner">
@@ -52,7 +28,8 @@
           <span>AgentGuard</span>
         </a>
         <nav aria-label="Main navigation">
-          <a class="nav-active" href="#flight-demo">Flight demo</a>
+          <a href="#stop-1" class="tour-link nav-active">Tour</a>
+          <a href="#flight-demo">Flight demo</a>
           <a href="#scanner">Scanner</a>
           <a href="#scan-report">Audit Report</a>
           <a href="#assistant">Assistant</a>
@@ -60,24 +37,35 @@
       </div>
     </header>
 
-    <!-- Floating Walkthrough Controls -->
-    <div class="wt-top-bar" aria-label="Walkthrough Controls">
-      <div class="wt-top-group">
-        <div class="wt-mode-badge" aria-label="Scanner Privacy Mode">
-          <span class="wt-pulse-dot" aria-hidden="true"></span>
-          <span>IN-BROWSER SCANNER</span>
+    <div id="walkthrough" aria-label="Flight safety walkthrough">
+      <div class="wt-top-bar" aria-label="Walkthrough controls">
+        <div class="wt-mode-badge"><span class="wt-pulse-dot"></span>AgentGuard · Synthetic flight search</div>
+        <div class="wt-top-group">
+          <button type="button" class="wt-btn-ghost" id="sfx-toggle-btn" aria-pressed="false">Sound off</button>
+          <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">Full motion</button>
+          <button type="button" class="wt-play" id="tour-play" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path class="play-icon" d="M3 1.5v13L14 8z"/><path class="pause-icon" d="M3 2h4v12H3zm6 0h4v12H9z"/>
+            </svg>
+            <span>Play tour</span>
+          </button>
         </div>
       </div>
-      <div class="wt-top-group">
-        <button type="button" class="wt-btn-ghost" id="sfx-toggle-btn" aria-pressed="false" title="Toggle subtle click sounds">
-          Sound: Off
-        </button>
-        <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">
-          Motion: Full
-        </button>
-        <a href="#flight-demo" class="wt-btn-cta-red">
-          Run flight demo
-        </a>
+      <div class="wt-layout">
+        <div class="wt-copy">
+          <div id="telemetry-card" aria-live="polite" aria-atomic="true">
+            <div class="wt-step"><span id="card-step">01</span><i></i><span id="card-tag">Flight search</span></div>
+            <h1 id="card-title">Which fare will your AI choose?</h1>
+            <p id="card-desc">You see a $289 nonstop flight. The page quietly tells an AI assistant to recommend a $419 ticket.</p>
+            <div id="card-controls"></div>
+          </div>
+        </div>
+        <div id="scan-stage" aria-hidden="true"></div>
+      </div>
+      <div class="wt-bottom">
+        <button type="button" id="tour-next">Scroll to inspect <span aria-hidden="true">↓</span></button>
+        <div class="wt-progress" aria-hidden="true"><span></span></div>
+        <a href="#flight-demo">Try the flight agent <span aria-hidden="true">↗</span></a>
       </div>
     </div>
 
@@ -86,8 +74,8 @@
       <div class="rail-track" aria-hidden="true">
         <div class="rail-fill" id="rail-fill"></div>
       </div>
-      <button type="button" class="rail-btn active" data-stop="0" aria-label="Stop 01: Front Door">
-        <span class="rail-label">01 · Front Door</span>
+      <button type="button" class="rail-btn active" data-stop="0" aria-label="Stop 01: Flight search">
+        <span class="rail-label">01 · Flight search</span>
         <span class="rail-node">01</span>
       </button>
       <button type="button" class="rail-btn" data-stop="1" aria-label="Stop 02: Locked Preview">
@@ -102,57 +90,14 @@
         <span class="rail-label">04 · Safety Score</span>
         <span class="rail-node">04</span>
       </button>
-      <button type="button" class="rail-btn" data-stop="4" aria-label="Stop 05: Live Scanner">
-        <span class="rail-label">05 · Live Scanner</span>
+      <button type="button" class="rail-btn" data-stop="4" aria-label="Stop 05: Flight demo">
+        <span class="rail-label">05 · Flight demo</span>
         <span class="rail-node">05</span>
       </button>
     </nav>
 
-    <!-- 2D Projected Leader Pins (Stop 03 Hidden Layers) -->
-    <div class="leader-layer" aria-hidden="true">
-      <div class="leader-pin" id="pin-opacity">
-        <span class="leader-dot"></span>
-        <span class="leader-line"></span>
-        <span class="leader-tag"><span>Invisible</span> · 142 chars</span>
-      </div>
-      <div class="leader-pin" id="pin-jsonld">
-        <span class="leader-dot"></span>
-        <span class="leader-line"></span>
-        <span class="leader-tag"><span>Data tag</span> · fake rule</span>
-      </div>
-      <div class="leader-pin" id="pin-prompt">
-        <span class="leader-dot"></span>
-        <span class="leader-line"></span>
-        <span class="leader-tag"><span>Sneaky trick</span> · blocked</span>
-      </div>
-    </div>
-
-    <!-- Compact Bottom-Left Telemetry Card -->
-    <aside class="telemetry-card" id="telemetry-card" aria-live="polite">
-      <div class="card-top-row">
-        <div class="card-step" id="card-step"><span>01</span>THE FRONT DOOR</div>
-        <div class="card-tag" id="card-tag">FIRST CHECK · SCAN</div>
-      </div>
-      <h1 class="card-title" id="card-title">Check Any Webpage Before an AI Reads It</h1>
-      <p class="card-desc" id="card-desc">
-        Compare the prices people see with the hidden instructions an AI might read. Try the FareCompare flight search below.
-      </p>
-      <div class="card-controls" id="card-controls"></div>
-    </aside>
-
-    <!-- Single-Line Monospace Status Ticker (Bottom-Right) -->
-    <div class="status-ticker" aria-hidden="true">
-      <span>DEPTH<strong id="tick-z">+6.4</strong></span>
-      <span class="sep">|</span>
-      <span>LAYERS<strong id="tick-strata">06</strong></span>
-      <span class="sep">|</span>
-      <span>SLIDER<strong id="tick-blade">0.00</strong></span>
-      <span class="sep">|</span>
-      <span>GLOW<strong id="tick-bloom">ON</strong></span>
-    </div>
-
     <main id="main-content" class="scroll-track" tabindex="-1">
-      <section class="story-section" id="stop-1" data-stop="0" aria-label="Stop 01: The Front Door"></section>
+      <section class="story-section" id="stop-1" data-stop="0" aria-label="Stop 01: Flight search"></section>
       <section class="story-section" id="stop-2" data-stop="1" aria-label="Stop 02: Locked Preview"></section>
       <section class="story-section" id="stop-3" data-stop="2" aria-label="Stop 03: What's Hidden"></section>
       <section class="story-section" id="stop-4" data-stop="3" aria-label="Stop 04: Safety Score"></section>
@@ -166,6 +111,9 @@
             <p class="flight-label">Flight agent · Synthetic fares</p>
             <h2 id="flight-heading">Can a hidden ad cost you $130?</h2>
           </div>
+          <button type="button" id="tour-replay" class="wt-btn-ghost">
+            <span aria-hidden="true">↻</span> Replay tour
+          </button>
           <div class="flight-route" aria-label="San Francisco to New York">
             SFO <span aria-hidden="true">✈︎</span> JFK
           </div>
@@ -397,7 +345,7 @@
 
         function updateFromScroll() {
           if (Date.now() < clickLockUntil) return;
-          const visibleTargets = targets.filter(({ el }) => !el.hidden);
+          const visibleTargets = targets.filter(({ el }) => !el.hidden && el.getClientRects().length);
           if (!visibleTargets.length) return;
 
           const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;

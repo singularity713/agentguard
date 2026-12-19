@@ -41,7 +41,7 @@ jobs:
         run: |
           for attempt in {1..40}; do
             current=true
-            for file in flight-agent.js flight-demo.js flight-demo.css index.html agent-manifest.json agentguard.network.json src/walkthrough3d/scene.js; do
+            for file in flight-agent.js flight-demo.js flight-demo.css index.html agent-manifest.json agentguard.network.json src/walkthrough3d/scene.js src/walkthrough3d/walkthrough3d.js src/walkthrough3d/walkthrough3d.css; do
               if ! curl -fsSL --max-time 12 "$SITE$file?commit=$GITHUB_SHA" | cmp -s - "$file"; then
                 current=false
                 break
@@ -82,3 +82,6 @@ jobs:
         run: |
           npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
           node tests/flight-browser.mjs
+      - name: Check walkthrough scrolling, playback and reduced motion
+        if: always() && steps.pages.outcome == 'success'
+        run: node tests/walkthrough-browser.mjs

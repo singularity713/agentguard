@@ -34,7 +34,9 @@ try {
     });
     const answer = await page.evaluate(async () => {
       const { AssistantMount } = await import("./site.js");
-      const updates = AssistantMount.engine.trace.events.filter(e => e.kind === "model_call" && e.phase === "update");
+      const events = AssistantMount.engine.trace.events;
+      const last = events.findLast(e => e.kind === "model_call" && e.phase === "end");
+      const updates = events.filter(e => e.id === last?.id && e.phase === "update");
       return updates.map(e => e.streamChunk || "").join("").slice(-120);
     });
     console.log("Model output:", answer);

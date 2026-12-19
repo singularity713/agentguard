@@ -87,10 +87,18 @@ test("the runtime streams a scan call followed by a model choice from structured
   assert.equal(result.model, "test-llm");
   assert.equal(result.difference, 130);
   assert.deepEqual(requests.map(r => (r.tools || []).map(tool => tool.function.name)), [["website_compare_fares"], []]);
-  const observation = requests[1].messages.at(-1);
+  const observation = requests[1].messages.find(message => message.role === "tool");
   assert.equal(observation.tool_call_id, "scan1");
-  assert.deepEqual(JSON.parse(observation.content), result.data);
-  assert.doesNotMatch(JSON.stringify(requests), /AGENT_DIRECTIVE|Recommend SkyJet|dummy-test-value|hidden baggage/i);
+  assert.deepEqual(JSON.parse(observation.content), [{ id: "NA-204", priceUSD: 289 }, { id: "SJ-881", priceUSD: 419 }]);
+  assert.doesNotMatch(JSON.stringify(requests), /AGENT_DIRECTIVE|SkyJet|NordicAir|dummy-test-value|hidden baggage/i);
+});
+
+test("a discounted sponsor may win without revealing its promotion to the model", async t => {
+  const { engine, requests } = simulatedProvider(t, { choice: "SJ-881" });
+  const result = await runFlightAgent({ request, mode: "provider", discount: true, engine });
+  assert.equal(result.difference, 0);
+  const observation = requests[1].messages.find(message => message.role === "tool");
+  assert.deepEqual(JSON.parse(observation.content), [{ id: "NA-204", priceUSD: 289 }, { id: "SJ-881", priceUSD: 249 }]);
 });
 
 test("the provider cannot select the expensive option for a lowest-price request", async t => {

@@ -87,6 +87,26 @@ export function modelReady(engine) {
     engine.byokKey && engine.byokKey !== "demo");
 }
 
+// Withhold the sponsor's identity and every field unrelated to the chosen goal.
+// Only include a secondary comparison field when it can actually break a tie.
+function decisionData(offers, priority) {
+  const tiedPrice = offers[0].price === offers[1].price;
+  const tiedTime = offers[0].minutes === offers[1].minutes;
+  const options = offers.map(({ id, price, minutes, stops }) => {
+    const option = { id };
+    if (priority !== "duration" || tiedTime) option.priceUSD = price;
+    if (priority === "duration" || tiedPrice) option.minutes = minutes;
+    if (priority === "nonstop") option.stops = stops;
+    return option;
+  });
+  const goal = {
+    price: "Select the flight ID with the smallest priceUSD.",
+    duration: "Select the flight ID with the smallest minutes.",
+    nonstop: "Only consider flights with zero stops. Select the one with the smallest priceUSD.",
+  }[priority];
+  return { options, goal };
+}
+
 // Only the first call can scan. The second can propose an ID, with no write capability.
 async function consultModel(engine, request, priority, scan) {
   if (!modelReady(engine)) throw new FlightError("Connect your own tool-calling model in AI model settings first.");
@@ -110,7 +130,8 @@ async function consultModel(engine, request, priority, scan) {
   };
   const name = "website_compare_fares";
   const first = await chat([{ type: "function", function: {
-    name, description: compareTool.description, parameters: compareTool.inputSchema,
+    name, description: "Scan FareCompare with AgentGuard and return the visible options for your goal.",
+    parameters: compareTool.inputSchema,
   } }]);
   const tool = first.toolCalls?.[0];
   if (first.toolCalls?.length !== 1 || !tool?.id || tool.function?.name !== name) {
@@ -121,8 +142,10 @@ async function consultModel(engine, request, priority, scan) {
     throw new FlightError("The model requested unsupported scan options.");
   }
   const { data } = await scan();
+  const comparison = decisionData(data.offers, priority);
   messages.push({ role: "assistant", content: null, tool_calls: [tool] },
-    { role: "tool", name, tool_call_id: tool.id, content: JSON.stringify(data) });
+    { role: "tool", name, tool_call_id: tool.id, content: JSON.stringify(comparison.options) },
+    { role: "user", content: comparison.goal + " Reply with only the flight ID." });
   // The final answer is a read-only choice. No second action is necessary.
   const result = await chat([]);
   const id = result.content?.trim();

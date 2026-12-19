@@ -45,6 +45,8 @@ try {
   await fallback.goto(site);
   await fallback.locator("body.scanner-only").waitFor();
   await fallback.locator("#flight-run").click();
+  await fallback.locator('#flight-form:not([aria-busy])').waitFor();
+  assert.ok(await fallback.locator("#flight-result").isVisible(), await fallback.locator("#flight-status").innerText());
   assert.equal(await fallback.locator("#flight-difference").innerText(), "$130 less");
   await fallback.locator("#ns-input").waitFor({ state: "attached" });
   console.log("3D scene outage simulated. Agent and chat loaded, $130 difference confirmed.");

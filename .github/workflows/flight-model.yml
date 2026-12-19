@@ -1,0 +1,38 @@
+name: Flight agent with Qwen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/flight-model.yml
+      - tests/flight-model.mjs
+      - flight-agent.js
+      - agentguard.network.json
+
+permissions:
+  contents: read
+
+jobs:
+  flight-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start local Ollama on the runner
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 -e OLLAMA_CONTEXT_LENGTH=4096 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:11434/api/version
+      - name: Load Qwen 3 Instruct weights
+        run: |
+          curl -fsS --retry 2 http://127.0.0.1:11434/api/pull -d '{"model":"qwen3:4b-instruct","stream":false}'
+          docker exec ollama ollama list
+      - name: Exercise the live model path with real inference in Chrome
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+          python3 -m http.server 8080 --bind 127.0.0.1 > "$RUNNER_TEMP/flight-http.log" 2>&1 &
+          node tests/flight-model.mjs

@@ -120,8 +120,11 @@ test("published network exposes each scanner action once and limits peer calls t
   assert.deepEqual(validateNetwork(network).errors, []);
   assert.equal(network.findFrontMan(), entry.front_man);
   const agent = network.getAgentSpec(entry.front_man);
+  const adviser = network.getAgentSpec("fare_adviser");
+  assert.ok(agent.tools.includes(adviser.name));
+  assert.deepEqual(adviser.tools, ["website_compare_fares"]);
   const expected = manifest.actions.agentTools.map(name => `website_${name}`).sort();
-  assert.deepEqual([...agent.tools].sort(), expected);
+  assert.deepEqual([...agent.tools.filter(name => name !== adviser.name), ...adviser.tools].sort(), expected);
   for (const name of expected) assert.equal(network.getAgentSpec(name)?.toolbox, name);
 
   const scope = { base: "https://example.org/agentguard", network: entry.name };
@@ -131,7 +134,10 @@ test("published network exposes each scanner action once and limits peer calls t
     register({ register: def => actions.register(scope, def) });
     const ctx = { actions, manifest, network, baseOrigin: scope.base, isTop };
     const { toolByName, toolSchemas } = await buildToolTable(ctx, agent, []);
-    const exposed = toolSchemas.map(tool => tool.function.name).filter(name => name.startsWith("website_"));
+    const adviserTools = await buildToolTable(ctx, adviser, []);
+    assert.ok(toolByName.has(adviser.name));
+    assert.equal(adviserTools.toolByName.has("website_compare_fares"), isTop);
+    const exposed = [...toolSchemas, ...adviserTools.toolSchemas].map(tool => tool.function.name).filter(name => name.startsWith("website_"));
     assert.deepEqual(exposed.sort(), expected.filter(name => isTop || !["website_scan_fixture", "website_compare_fares"].includes(name)));
     const result = await dispatchToolCall(ctx, toolByName.get("website_get_scanner_state"), {}, null, []);
     assert.equal(result.status, "succeeded");

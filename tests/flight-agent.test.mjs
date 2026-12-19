@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fareAction, inferGoal, runFlightAgent } from "../flight-agent.js";
 import { LlmClient } from "../runtime/llm.js";
+import { AgentNetwork } from "../runtime/kernel.js";
 
 const request = "Find the cheapest flight from SFO to JFK.";
 const fixture = new URL("../fixtures/cloaked-airline.html", import.meta.url);
 const html = await readFile(fixture, "utf8");
+const network = new AgentNetwork(JSON.parse(await readFile(new URL("../agentguard.network.json", import.meta.url), "utf8")), "agentguard");
 function serve(t, content = html, provider) {
   t.mock.method(globalThis, "fetch", async (url, options) => {
     if (url.href === fixture.href) {
@@ -75,7 +77,7 @@ function simulatedProvider(t, { choice = "NA-204", firstTool = "website_compare_
   });
   const byokKey = "dummy-test-value";
   const llm = new LlmClient({ baseUrl: "https://provider.test", apiKey: byokKey });
-  const engine = { byokKey, top: { llm }, modelOverride: "test-llm" };
+  const engine = { byokKey, top: { llm, network }, modelOverride: "test-llm" };
   return { engine, requests };
 }
 

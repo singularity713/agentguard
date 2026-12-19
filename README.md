@@ -11,6 +11,8 @@ Check **Test a $249 SkyJet fare** and run again. SkyJet now wins on price. Chang
 - **Local AI** uses a small in-browser Naive Bayes classifier to identify one of three goals (cheapest, fastest or nonstop), then ranks the visible fares. It needs no key.
 - **Live LLM** uses the provider configured in the embedded assistant. Two requests let the model call `website_compare_fares` and propose one flight ID. The browser checks that choice against the goal and fares. A failed call or mismatch stops the run. The provider receives the request and structured fares. Hidden page instructions stay in the browser.
 
+The main assistant delegates flight requests to `fare_adviser`, which can only read the filtered comparison. The [Qwen integration test](https://github.com/singularity713/agentguard/actions/workflows/flight-model.yml) runs the live model path in Chrome with Qwen 3 4B Instruct hosted on the test runner. It checks the original and discounted fares, verifies the model's tool calls and records both results. This test needs no cloud provider key.
+
 ## Key Capabilities
 
 - **Sandboxed CSS/DOM Analysis**: Renders untrusted HTML inside an off-screen `<iframe sandbox="allow-same-origin">` (with `allow-scripts` omitted) and inspects `getComputedStyle()`, `getBoundingClientRect()`, WCAG contrast ratios, and `innerText` vs. hidden DOM/comment/ARIA/JSON-LD surfaces.

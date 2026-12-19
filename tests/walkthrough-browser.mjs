@@ -23,6 +23,7 @@ try {
     await waitForStop(4);
     await page.locator('.tour-link').click();
     await waitForStop(1);
+    assert.ok((await page.locator('.site-header').boundingBox()).height < 120, 'Compact tour header');
     const poses = [];
     for (let i = 1; i <= 4; i++) {
       if (i > 1) {
@@ -40,6 +41,14 @@ try {
       assert.ok(frame.x >= text.x + text.width || frame.y + frame.height <= text.y + 1);
       poses.push(await page.locator('.wt-stack').evaluate(el => getComputedStyle(el).transform));
       if (i === 3) {
+        const ticket = await page.locator('.wt-browser').boundingBox();
+        const center = ticket.y + ticket.height / 2;
+        await page.mouse.move(ticket.x + ticket.width * .46, center);
+        await page.mouse.down();
+        await page.mouse.move(ticket.x + ticket.width * .73, center, { steps: 8 });
+        await page.mouse.up();
+        const value = Number(await page.locator('#strata-slider').inputValue());
+        assert.ok(value >= 70 && value <= 76, 'Ticket drag must move the range control');
         await page.locator('#strata-slider').focus();
         await page.keyboard.press('End');
         await page.waitForFunction(() => parseFloat(document.querySelector('.wt-browser').style.getPropertyValue('--cut')) > 95);

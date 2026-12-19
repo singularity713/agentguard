@@ -242,6 +242,21 @@ export function initWalkthrough3D() {
     schedule();
   }
 
+  // The ticket and the accessible range input share a single divider.
+  const ticket = tour.querySelector('.wt-browser');
+  function dragDivider(event) {
+    if (active !== 2 || !ticket.hasPointerCapture(event.pointerId)) return;
+    const rect = ticket.getBoundingClientRect();
+    setSplit(Math.max(4, Math.min(96, Math.round(100 * (event.clientX - rect.left) / rect.width))));
+  }
+  ticket.addEventListener('pointerdown', event => {
+    if (active !== 2 || event.button !== 0 || !event.isPrimary) return;
+    stopPlayback();
+    ticket.setPointerCapture(event.pointerId);
+    dragDivider(event);
+  });
+  ticket.addEventListener('pointermove', dragDivider);
+
   rail.forEach((button, i) => button.addEventListener('click', () => jumpToStop(i)));
   el('tour-next').addEventListener('click', () => jumpToStop(Math.min(4, active + 1)));
   play.addEventListener('click', () => playing ? stopPlayback(true) : startPlayback());

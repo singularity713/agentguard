@@ -366,6 +366,12 @@ body.scanner-only #stop-5 { padding: 0; }
   font: 700 3.6cqw/1 system-ui;
   white-space: nowrap;
 }
+#walkthrough[data-chapter="3"] .wt-browser {
+  pointer-events: auto;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
 #scan-stage[data-verdict=safe] { --signal: #f4f4fc; }
 #scan-stage[data-verdict=caution] { --signal: #ffad60; }
 .wt-verdict {
@@ -428,6 +434,8 @@ body.scanner-only #stop-5 { padding: 0; }
   .rail-label { display: none; }
   .header-inner { column-gap: .3rem; }
   header.site-header nav a { padding-inline: .45rem; }
+  .full-nav-label { display: none; }
+  header.site-header nav { flex-wrap: nowrap; }
 }
 /* Stack the instrument over the controls, leaving the bottom edge free to swipe. */
 @media (max-width: 720px) and (orientation: portrait), (max-width: 520px) {
@@ -449,6 +457,12 @@ body.scanner-only #stop-5 { padding: 0; }
     width: auto;
     height: min(100%, 86vw, 475px);
   }
+  .wt-ticket { font-size: 3.55cqw; }
+  .wt-ticket small { font-size: 2.6cqw; }
+  .wt-ticket strong { font-size: 5cqw; }
+  .wt-window b, .wt-source small { font-size: 2.6cqw; }
+  .wt-source strong { font-size: 3.4cqw; }
+  .wt-lock { font-size: 3cqw; }
   .chapter-rail { right: 2px; top: calc(var(--ag-header-h, 64px) + 28%); gap: 0; }
   .rail-node { width: 22px; height: 22px; font-size: 9px; }
   .wt-step { margin-bottom: .55rem; }

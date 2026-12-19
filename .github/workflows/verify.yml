@@ -19,16 +19,16 @@ jobs:
       SITE: https://singularity713.github.io/agentguard/
       CHROME: /usr/bin/google-chrome
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
       - name: Run scanner and agent tests
         run: node --test "tests/*.test.mjs"
       - name: Get the challenge checker
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: cognizant-ai-labs/agentic-web
           ref: b33d11b22326668f030ab7496083980b0b6fc5db

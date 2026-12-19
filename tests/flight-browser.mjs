@@ -38,6 +38,17 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
+  // A temporarily unavailable 3D tour must leave the default submission usable.
+  const fallback = await browser.newPage();
+  await fallback.route("**/src/walkthrough3d/scene.js", route =>
+    route.fulfill({ status: 503, contentType: "text/plain", body: "Unavailable" }));
+  await fallback.goto(site);
+  await fallback.locator("body.scanner-only").waitFor();
+  await fallback.locator("#flight-run").click();
+  assert.equal(await fallback.locator("#flight-difference").innerText(), "$130 less");
+  await fallback.locator("#ns-input").waitFor({ state: "attached" });
+  console.log("3D scene outage simulated. Agent and chat loaded, $130 difference confirmed.");
+  await fallback.close();
 } finally {
   await browser.close();
 }

@@ -41,13 +41,21 @@ jobs:
         run: |
           for attempt in {1..40}; do
             current=true
-            for file in flight-agent.js flight-demo.js index.html agent-manifest.json agentguard.network.json; do
+            for file in flight-agent.js flight-demo.js flight-demo.css index.html agent-manifest.json agentguard.network.json src/walkthrough3d/scene.js; do
               if ! curl -fsSL --max-time 12 "$SITE$file?commit=$GITHUB_SHA" | cmp -s - "$file"; then
                 current=false
                 break
               fi
             done
-            if $current; then exit 0; fi
+            if $current; then
+              # Wait for the unversioned public URLs that a judge will actually use.
+              sleep 15
+              if curl -fsSL --max-time 12 "$SITE" | cmp -s - index.html &&
+                 curl -fsSL --max-time 12 "$SITE"agentguard.network.json | cmp -s - agentguard.network.json &&
+                 curl -fsSL --max-time 12 "$SITE"src/walkthrough3d/scene.js | cmp -s - src/walkthrough3d/scene.js; then
+                exit 0
+              fi
+            fi
             sleep 8
           done
           echo "GitHub Pages does not match this revision." >&2
@@ -56,7 +64,12 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node _cognizant_ref/conformance/check_site.mjs "$SITE" | tee "$RUNNER_TEMP/conformance.txt"
+          report="$RUNNER_TEMP/conformance.txt"
+          if node _cognizant_ref/conformance/check_site.mjs "$SITE" | tee "$report"; then exit 0; fi
+          # Keep both reports. Retry once only for a temporary outage, never a rule failure.
+          grep -q '^Result: FAIL. The site did not serve' "$report" || exit 1
+          sleep 60
+          node _cognizant_ref/conformance/check_site.mjs "$SITE" | tee -a "$report"
       - name: Record Stage 1 findings
         if: always()
         run: |

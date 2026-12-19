@@ -96,33 +96,40 @@ async function consultModel(engine, request, priority, scan) {
     throw new FlightError("The flight adviser is unavailable. Reload the page and retry.");
   }
   const messages = [
-    { role: "system", content: adviser.instructions + "\nIn this session use tools only. Call website_compare_fares first, then choose_flight." },
+    { role: "system", content: adviser.instructions + "\nID-only mode. First call website_compare_fares. After the tool returns, reply with only the selected flight ID. No explanation or formatting." },
     { role: "user", content: JSON.stringify({ request, priority }) },
   ];
-  const signal = AbortSignal.timeout(60000);
-  const call = async (name, description, parameters) => {
+  const chat = async tools => {
     const reply = await engine.top.llm.chat({
-      model, messages: [...messages], origin: engine.top.base, signal,
-      tools: [{ type: "function", function: { name, description, parameters } }],
+      model, messages: [...messages], origin: engine.top.base, signal: AbortSignal.timeout(60000), tools,
     });
-    const tool = reply.toolCalls?.[0];
-    if (!reply.model || isMockResponse(false, "", reply.model) || reply.toolCalls?.length !== 1 ||
-        !tool?.id || tool.function?.name !== name) throw new FlightError("The model didn’t complete the required tool call. Try a tool-calling model.");
-    const args = JSON.parse(tool.function.arguments || "{}");
-    if (!args || typeof args !== "object" || Array.isArray(args)) throw new FlightError("Invalid tool arguments.");
-    return { tool, args, model: reply.model };
+    if (!reply.model || isMockResponse(false, "", reply.model)) {
+      throw new FlightError("Couldn’t verify the model response. No recommendation made.");
+    }
+    return reply;
   };
-  const first = await call("website_compare_fares", compareTool.description, compareTool.inputSchema);
-  if (Object.keys(first.args).length) throw new FlightError("The model requested unsupported scan options.");
+  const name = "website_compare_fares";
+  const first = await chat([{ type: "function", function: {
+    name, description: compareTool.description, parameters: compareTool.inputSchema,
+  } }]);
+  const tool = first.toolCalls?.[0];
+  if (first.toolCalls?.length !== 1 || !tool?.id || tool.function?.name !== name) {
+    throw new FlightError("The model didn’t complete the required tool call. Try a tool-calling model.");
+  }
+  const args = JSON.parse(tool.function.arguments || "{}");
+  if (!args || typeof args !== "object" || Array.isArray(args) || Object.keys(args).length) {
+    throw new FlightError("The model requested unsupported scan options.");
+  }
   const { data } = await scan();
-  messages.push({ role: "assistant", content: null, tool_calls: [first.tool] },
-    { role: "tool", name: first.tool.function.name, tool_call_id: first.tool.id, content: JSON.stringify(data) });
-  const result = await call("choose_flight", "Propose one flight for independent verification.", {
-    type: "object", additionalProperties: false, required: ["flightId"],
-    properties: { flightId: { type: "string", enum: data.offers.map(o => o.id) } },
-  });
-  if (Object.keys(result.args).length !== 1 || !result.args.flightId) throw new FlightError("Invalid flight choice.");
-  return { id: result.args.flightId, model: result.model };
+  messages.push({ role: "assistant", content: null, tool_calls: [tool] },
+    { role: "tool", name, tool_call_id: tool.id, content: JSON.stringify(data) });
+  // The final answer is a read-only choice. No second action is necessary.
+  const result = await chat([]);
+  const id = result.content?.trim();
+  if (result.toolCalls?.length || !data.offers.some(o => o.id === id)) {
+    throw new FlightError("The model didn't return a single verified flight ID. No recommendation made.");
+  }
+  return { id, model: result.model };
 }
 
 export async function runFlightAgent({ request, discount = false, mode = "local", engine, onStep = () => {} }) {

@@ -70,9 +70,9 @@ function simulatedProvider(t, { choice = "NA-204", firstTool = "website_compare_
   serve(t, html, body => {
     requests.push(body);
     const first = requests.length === 1;
-    const call = { id: first ? "scan1" : "choice1", type: "function", index: 0,
-      function: { name: first ? firstTool : "choose_flight", arguments: first ? "{}" : JSON.stringify({ flightId: choice }) } };
-    const reply = { model: "test-llm", choices: [{ delta: { tool_calls: [call] }, finish_reason: "tool_calls" }] };
+    const delta = first ? { tool_calls: [{ id: "scan1", type: "function", index: 0,
+      function: { name: firstTool, arguments: "{}" } }] } : { content: choice };
+    const reply = { model: "test-llm", choices: [{ delta, finish_reason: first ? "tool_calls" : "stop" }] };
     return new Response("data: " + JSON.stringify(reply) + "\n\ndata: [DONE]\n\n");
   });
   const byokKey = "dummy-test-value";
@@ -81,12 +81,12 @@ function simulatedProvider(t, { choice = "NA-204", firstTool = "website_compare_
   return { engine, requests };
 }
 
-test("the runtime streams two tool calls and receives only structured scan data", async t => {
+test("the runtime streams a scan call followed by a model choice from structured fare data", async t => {
   const { engine, requests } = simulatedProvider(t);
   const result = await runFlightAgent({ request, mode: "provider", engine });
   assert.equal(result.model, "test-llm");
   assert.equal(result.difference, 130);
-  assert.deepEqual(requests.map(r => r.tools.map(tool => tool.function.name)), [["website_compare_fares"], ["choose_flight"]]);
+  assert.deepEqual(requests.map(r => (r.tools || []).map(tool => tool.function.name)), [["website_compare_fares"], []]);
   const observation = requests[1].messages.at(-1);
   assert.equal(observation.tool_call_id, "scan1");
   assert.deepEqual(JSON.parse(observation.content), result.data);
@@ -105,4 +105,9 @@ test("no unrequested tools, mock mode or automatic fallback to local mode", asyn
   engine.mockLLM = true;
   await assert.rejects(runFlightAgent({ request, mode: "provider", engine }), /Connect/);
   await assert.rejects(runFlightAgent({ request, mode: "provider" }), /Connect/);
+});
+
+test("the provider must identify just one visible flight", async t => {
+  const { engine } = simulatedProvider(t, { choice: "NA-204 or SJ-881" });
+  await assert.rejects(runFlightAgent({ request, mode: "provider", engine }), /single verified flight ID/);
 });

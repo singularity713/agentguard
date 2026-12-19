@@ -1,0 +1,71 @@
+name: AgentGuard verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentguard-public-check
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://singularity713.github.io/agentguard/
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run scanner and agent tests
+        run: node --test "tests/*.test.mjs"
+      - name: Get the challenge checker
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          path: _cognizant_ref
+          persist-credentials: false
+      - name: Verify generated network and discovery files
+        run: node _cognizant_ref/skills/agentify-website/scripts/build_network.mjs agentguard.hocon --manifest agent-manifest.json --check
+      - name: Wait for GitHub Pages to serve this build
+        id: pages
+        run: |
+          for attempt in {1..40}; do
+            current=true
+            for file in flight-agent.js flight-demo.js index.html agent-manifest.json agentguard.network.json; do
+              if ! curl -fsSL --max-time 12 "$SITE$file?commit=$GITHUB_SHA" | cmp -s - "$file"; then
+                current=false
+                break
+              fi
+            done
+            if $current; then exit 0; fi
+            sleep 8
+          done
+          echo "GitHub Pages does not match this revision." >&2
+          exit 1
+      - name: Stage 1 on the submitted URL (no provider key)
+        shell: bash
+        run: |
+          set -o pipefail
+          node _cognizant_ref/conformance/check_site.mjs "$SITE" | tee "$RUNNER_TEMP/conformance.txt"
+      - name: Record Stage 1 findings
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/conformance.txt"; then
+            echo '## Public Stage 1 check' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' "$RUNNER_TEMP/conformance.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Test flight decisions in desktop and mobile Chrome
+        if: always() && steps.pages.outcome == 'success'
+        run: |
+          npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+          node tests/flight-browser.mjs

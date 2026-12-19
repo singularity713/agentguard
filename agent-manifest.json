@@ -12,6 +12,7 @@
         "trust-scanner"
       ],
       "sample_queries": [
+        "Find the cheapest SFO to JFK flight in the synthetic FareCompare demo. How much less is it than the promoted fare?",
         "Scan the cloaked-airline fixture and explain what humans see versus what AI agents see.",
         "Audit the peer-agentic fixture for Product B risks.",
         "Scan the prompt-injection fixture and tell me the Safety Gate verdict.",
@@ -74,7 +75,8 @@
       "get_scanner_state",
       "scan_fixture",
       "scan_html",
-      "audit_peer_site"
+      "audit_peer_site",
+      "compare_fares"
     ]
   }
 }

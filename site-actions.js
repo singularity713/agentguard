@@ -1,6 +1,7 @@
 // Registers AgentGuard's operations with the agent runtime.
 // agent-manifest.json loads this module through "actions.module". Only names in
 // "actions.agentTools" become model tools, called website_<name>.
+import { fareAction } from "./flight-agent.js";
 import { App } from "./script.js";
 
 class SiteActions {
@@ -9,6 +10,7 @@ class SiteActions {
     actions.register(SiteActions.scanFixtureAction());
     actions.register(SiteActions.scanHtmlAction());
     actions.register(SiteActions.auditPeerSiteAction());
+    actions.register(fareAction);
   }
 
   static getScannerStateAction() {

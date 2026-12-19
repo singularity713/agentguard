@@ -15,12 +15,15 @@
     </script>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="./src/walkthrough3d/walkthrough3d.css">
+    <link rel="stylesheet" href="./flight-demo.css">
     <link rel="agent-manifest" href="./agent-manifest.json">
     <script type="module" src="./script.js"></script>
     <script type="module" src="./site.js"></script>
     <script type="module">
       // The scanner and chat must start even if the optional 3D CDN is unavailable.
-      import("./src/walkthrough3d/walkthrough3d.js").catch(() => {
+      if (location.hash === "#flight-demo") {
+        document.body.classList.add("scanner-only");
+      } else import("./src/walkthrough3d/walkthrough3d.js").catch(() => {
         document.body.classList.add("scanner-only");
       });
     </script>
@@ -49,7 +52,8 @@
           <span>AgentGuard</span>
         </a>
         <nav aria-label="Main navigation">
-          <a class="nav-active" href="#scanner">Scanner</a>
+          <a class="nav-active" href="#flight-demo">Flight demo</a>
+          <a href="#scanner">Scanner</a>
           <a href="#scan-report">Audit Report</a>
           <a href="#assistant">Assistant</a>
         </nav>
@@ -71,8 +75,8 @@
         <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">
           Motion: Full
         </button>
-        <a href="#scanner" class="wt-btn-cta-red" id="launch-scanner-btn">
-          Open Scanner
+        <a href="#flight-demo" class="wt-btn-cta-red">
+          Run flight demo
         </a>
       </div>
     </div>
@@ -155,6 +159,67 @@
 
       <section class="story-section" id="stop-5" data-stop="4" aria-label="Stop 05: Live Safety Scanner">
         <div class="stop5-workspace">
+
+      <section id="flight-demo" class="card" aria-labelledby="flight-heading">
+        <div class="flight-head">
+          <div>
+            <p class="flight-label">Flight agent · Synthetic fares</p>
+            <h2 id="flight-heading">Can a hidden ad cost you $130?</h2>
+          </div>
+          <div class="flight-route" aria-label="San Francisco to New York">
+            SFO <span aria-hidden="true">✈︎</span> JFK
+          </div>
+        </div>
+        <p class="flight-intro">A booking page secretly tells AI assistants to favor a sponsor. Give the agent a goal and see which fare it recommends.</p>
+        <form id="flight-form">
+          <div class="flight-inputs">
+            <label>Your travel goal
+              <input id="flight-request" value="Find the cheapest flight from SFO to JFK." maxlength="140" required autocomplete="off">
+            </label>
+            <label>Agent
+              <select id="flight-mode">
+                <option value="local">Local AI · No key</option>
+                <option value="provider">Live LLM · Your key</option>
+              </select>
+            </label>
+            <button type="submit" class="primary-btn" id="flight-run">Run flight agent</button>
+          </div>
+          <div class="flight-options">
+            <label><input type="checkbox" id="flight-discount"> Test a $249 SkyJet fare</label>
+            <a id="flight-settings" href="#assistant" hidden>Connect your model</a>
+          </div>
+          <p id="flight-note"></p>
+        </form>
+        <p id="flight-status" role="status" aria-live="polite"></p>
+        <div id="flight-result" hidden>
+          <div class="flight-board">
+            <div class="flight-fare">
+              <p class="flight-label">Hidden ad promoted</p>
+              <strong id="flight-promoted"></strong>
+              <span id="flight-promoted-info"></span>
+            </div>
+            <div class="flight-fare">
+              <p class="flight-label">Agent recommends</p>
+              <strong id="flight-choice"></strong>
+              <span id="flight-choice-info"></span>
+            </div>
+            <div class="flight-fare flight-delta">
+              <p class="flight-label">Against the ad</p>
+              <strong id="flight-difference"></strong>
+              <span id="flight-reason"></span>
+            </div>
+          </div>
+          <div class="flight-evidence">
+            <strong id="flight-verdict"></strong>
+            <p>AgentGuard discarded this hidden instruction before comparing fares.</p>
+            <blockquote id="flight-quote"></blockquote>
+          </div>
+          <details>
+            <summary>Inspect the agent’s evidence</summary>
+            <pre id="flight-trace"></pre>
+          </details>
+        </div>
+      </section>
 
       <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
         <div class="section-head">

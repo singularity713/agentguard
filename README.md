@@ -2,6 +2,15 @@
 
 AgentGuard is a 100% static, browser-only Open Agentic Website built for Cognizant's Open Agentic Web Challenge. It acts as a trust scanner and safety gate for AI browsing agents—detecting hidden CSS steering, two-faced AI/human cloaking, undisclosed commercial bias, prompt injection, and unsafe peer agentic manifests.
 
+## Try the flight agent
+
+[Run the demo](https://singularity713.github.io/agentguard/#flight-demo) with the default goal. AgentGuard scans FareCompare in a sandbox, finds the hidden SkyJet recommendation and passes only structured fare data to the adviser. NordicAir at $289 costs **$130 less** than the promoted $419 flight. All fares are synthetic. The demo cannot book or pay.
+
+Check **Test a $249 SkyJet fare** and run again. SkyJet now wins on price. Change the goal to “fastest” and NordicAir wins on duration. Expand the evidence to inspect the actual tool result.
+
+- **Local AI** uses a small in-browser Naive Bayes classifier to identify one of three goals (cheapest, fastest or nonstop), then ranks the visible fares. It needs no key.
+- **Live LLM** uses the provider configured in the embedded assistant. Two requests let the model call `website_compare_fares` and propose one flight ID. The browser checks that choice against the goal and fares. A failed call or mismatch stops the run. The provider receives the request and structured fares. Hidden page instructions stay in the browser.
+
 ## Key Capabilities
 
 - **Sandboxed CSS/DOM Analysis**: Renders untrusted HTML inside an off-screen `<iframe sandbox="allow-same-origin">` (with `allow-scripts` omitted) and inspects `getComputedStyle()`, `getBoundingClientRect()`, WCAG contrast ratios, and `innerText` vs. hidden DOM/comment/ARIA/JSON-LD surfaces.
@@ -34,6 +43,8 @@ node _cognizant_ref/skills/agentify-website/scripts/serve_site.mjs . --port 8080
 ```
 
 ## Stage 1 verification
+
+[GitHub Actions](https://github.com/singularity713/agentguard/actions/workflows/verify.yml) checks the generated network, waits for the published files, runs the challenge checker on the submitted URL without a key, and exercises the demo in Chrome at desktop and phone widths.
 
 Keep the local server running and open a second terminal in this directory.
 Check the candidate build locally, then check the exact public URL after publishing.

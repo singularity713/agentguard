@@ -81,6 +81,7 @@ test("site-actions and bridge-actions register expected tools", async () => {
     "scan_fixture",
     "scan_html",
     "audit_peer_site",
+    "compare_fares",
   ]);
 
   const bridgeReg = createRegistry();
@@ -131,7 +132,7 @@ test("published network exposes each scanner action once and limits peer calls t
     const ctx = { actions, manifest, network, baseOrigin: scope.base, isTop };
     const { toolByName, toolSchemas } = await buildToolTable(ctx, agent, []);
     const exposed = toolSchemas.map(tool => tool.function.name).filter(name => name.startsWith("website_"));
-    assert.deepEqual(exposed.sort(), expected.filter(name => isTop || name !== "website_scan_fixture"));
+    assert.deepEqual(exposed.sort(), expected.filter(name => isTop || !["website_scan_fixture", "website_compare_fares"].includes(name)));
     const result = await dispatchToolCall(ctx, toolByName.get("website_get_scanner_state"), {}, null, []);
     assert.equal(result.status, "succeeded");
     assert.equal(result.result.fixtures.length, FIXTURES.length);

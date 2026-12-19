@@ -1,8 +1,9 @@
 // Mounts the AgentGuard assistant inside #agent-app.
+import { mountFlightDemo } from "./flight-demo.js";
 import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
-  static GREETING = "I can scan AgentGuard's built-in demo fixtures (clean-store, cloaked-airline, hidden-css, prompt-injection, peer-agentic), inspect pasted HTML, or audit peer agent-manifest.json bundles for hidden CSS steering, cloaking, commercial bias, and prompt injection.";
+  static GREETING = "I can compare synthetic SFO to JFK fares, scan AgentGuard's built-in demo fixtures (clean-store, cloaked-airline, hidden-css, prompt-injection, peer-agentic), inspect pasted HTML, or audit peer agent-manifest.json bundles for hidden CSS steering, cloaking, commercial bias, and prompt injection.";
 
   static DIALOGS = {};
 
@@ -60,5 +61,6 @@ export class AssistantMount {
 if (typeof document !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
     AssistantMount.start();
+    mountFlightDemo(() => AssistantMount.engine);
   });
 }

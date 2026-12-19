@@ -1,0 +1,99 @@
+#flight-demo {
+  margin-bottom: 0;
+  background: linear-gradient(120deg, #1c1c21, #131316 80%);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.flight-head, .flight-options, .flight-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+#flight-heading { font-size: clamp(1.45rem, 3.2vw, 2.25rem); margin: .4rem 0; }
+.flight-label, #flight-verdict {
+  font: 650 .75rem/1.5 var(--wt-font-mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #ff858c;
+  margin: 0;
+}
+.flight-route { font: 700 1.2rem var(--wt-font-mono); letter-spacing: .07em; }
+.flight-route span { display: flex; align-items: center; gap: .4rem; color: #ff707c; }
+.flight-route span::before, .flight-route span::after {
+  content: "";
+  width: clamp(1rem, 3.5vw, 4rem);
+  border-top: 1px dashed #777780;
+}
+.flight-intro { margin: .25rem 0 1.25rem; max-width: 67ch; color: #c1c1ca; }
+.flight-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: .9rem;
+  align-items: end;
+}
+.flight-inputs label { font-size: .85rem; font-weight: 600; min-width: 0; }
+#flight-request, #flight-mode {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: .35rem;
+  padding: .6rem .8rem;
+  font-weight: 400;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--ag-text);
+  background: var(--ag-canvas);
+  color-scheme: dark;
+  border: 1px solid #55555d;
+  border-radius: var(--ag-r-sm);
+}
+#flight-run { min-height: 48px; }
+#flight-demo :focus-visible { outline: 2px solid #ff9399; outline-offset: 3px; }
+#flight-demo :disabled { cursor: wait; opacity: .7; }
+.flight-options { margin: .65rem 0 0; font-size: .9rem; }
+.flight-options label { display: flex; align-items: center; gap: .6rem; cursor: pointer; padding: .25rem 0; }
+#flight-discount { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--ag-red); }
+#flight-settings { color: #ff9da5; text-underline-offset: .25em; }
+#flight-note { color: var(--ag-text-muted); font-size: .85rem; margin: .4rem 0 0; }
+#flight-status { font-weight: 600; margin: 1rem 0 0; }
+#flight-status:empty { margin: 0; }
+.flight-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .8fr);
+  margin: .85rem 0;
+  background: var(--ag-canvas);
+  border: 1px solid var(--ag-border-hover);
+  border-radius: var(--ag-r-md);
+  overflow: hidden;
+}
+.flight-fare { padding: 1rem 1.25rem; }
+.flight-fare + .flight-fare { border-left: 1px dashed #4b4b53; }
+.flight-fare strong { display: block; font-size: clamp(1.1rem, 2.1vw, 1.45rem); margin: .2rem 0; }
+.flight-fare span { font-size: .87rem; color: #c3c3ca; }
+.flight-fare:nth-child(2) .flight-label { color: #dfdfe6; }
+.flight-delta { background: var(--ag-safe-bg); }
+.flight-delta strong, .flight-delta .flight-label { color: #6ceabd; }
+.costs-more .flight-delta { background: var(--ag-caution-bg); }
+.costs-more .flight-delta :is(strong, .flight-label) { color: #fdcb73; }
+.flight-evidence { font-size: .9rem; margin: 1rem 0; }
+.flight-evidence p { display: inline; margin: 0 .6rem; color: #ccc; }
+#flight-quote { margin: .55rem 0; padding-left: .9rem; border-left: 2px solid var(--ag-red); }
+#flight-result summary { cursor: pointer; color: #c8c8d2; font-size: .9rem; }
+#flight-trace { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .83rem; }
+@media (max-width: 840px) {
+  .flight-inputs { grid-template-columns: minmax(0, 1fr) auto; }
+  .flight-inputs label:first-child { grid-column: 1 / -1; }
+  .flight-fare { padding: .85rem; }
+  .flight-evidence p { display: block; margin: .4rem 0; }
+}
+@media (max-width: 660px) {
+  .header-inner { gap: 0; }
+  header.site-header nav { width: 100%; justify-content: space-between; gap: 0; }
+  header.site-header nav a { padding: .35rem .2rem; font-size: clamp(.71rem, 3.45vw, .88rem); }
+  .flight-route { order: -1; font-size: .95rem; }
+  .flight-inputs, .flight-board { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .flight-inputs { gap: .65rem; }
+  .flight-fare + .flight-fare { border-left: none; border-top: 1px dashed #4b4b53; }
+}

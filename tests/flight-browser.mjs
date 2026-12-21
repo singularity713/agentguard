@@ -44,7 +44,7 @@ try {
     route.fulfill({ status: 503, contentType: "text/plain", body: "Unavailable" }));
   await fallback.goto(site);
   await fallback.locator("body.scanner-only").waitFor();
-  await fallback.locator("#flight-demo summary").click();
+  await fallback.locator("#flight-demo > summary").click();
   await fallback.locator("#flight-run").click();
   await fallback.locator('#flight-form:not([aria-busy])').waitFor();
   assert.ok(await fallback.locator("#flight-result").isVisible(), await fallback.locator("#flight-status").innerText());

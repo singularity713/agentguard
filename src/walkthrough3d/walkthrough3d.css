@@ -226,8 +226,8 @@ body.scanner-only #stop-5 { padding: 0; }
 @keyframes wt-cue { 50% { transform: translateY(4px); } }
 .wt-reduced #walkthrough * { animation: none; }
 
-#flight-demo summary { color: #eeeef2; font-weight: 600; cursor: pointer; }
-#flight-demo[open] summary { margin-bottom: 1.25rem; }
+#flight-demo > summary { color: #eeeef2; font-weight: 600; cursor: pointer; }
+#flight-demo[open] > summary { margin-bottom: 1.25rem; }
 #flight-demo:not([open]) { padding-block: 1rem; }
 #fare-example { color: #ff949d; }
 #fare-example:not([hidden]) { display: inline-block; margin-bottom: 1.25rem; }

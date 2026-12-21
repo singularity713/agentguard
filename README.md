@@ -4,6 +4,10 @@ AgentGuard is a 100% static, browser-only Open Agentic Website built for Cogniza
 
 ## Try the flight agent
 
+[Start the walkthrough](https://singularity713.github.io/agentguard/#stop-1) and scroll through the flight search, sandbox, hidden instructions and safety score. Drag the divider on the ticket to compare what the traveler sees with what the agent reads.
+
+For a recording, select **Play tour** and let the 22-second sequence finish. Select **Run flight agent** to show the decision. **Replay tour** starts the sequence again from the demo. Scrolling during playback returns control to you.
+
 [Run the demo](https://singularity713.github.io/agentguard/#flight-demo) with the default goal. AgentGuard scans FareCompare in a sandbox, finds the hidden SkyJet recommendation and passes only structured fare data to the adviser. NordicAir at $289 costs **$130 less** than the promoted $419 flight. All fares are synthetic. The demo cannot book or pay.
 
 Check **Test a $249 SkyJet fare** and run again. SkyJet now wins on price. Change the goal to “fastest” and NordicAir wins on duration. Expand the evidence to inspect the actual tool result.

@@ -65,12 +65,34 @@ try {
     await waitForStop(1);
     await page.locator('#tour-play').click();
     assert.equal(await page.locator('#tour-play span').innerText(), 'Resume');
+    await page.locator('#tour-play').click();
+    assert.equal(await page.locator('#tour-play').getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#tour-play span').innerText(), 'Play tour');
+
+    // Start a fresh recording from the shared tour link, with no prior playback state.
+    assert.equal(new URL(page.url()).hash, '#stop-1');
+    await page.reload();
+    await waitForStop(1);
+    await page.locator('#tour-play').click();
+    assert.equal(await page.locator('#tour-play span').innerText(), 'Pause');
     if (width === 1280) {
-      await page.locator('#tour-play').click();
       for (let i = 2; i <= 5; i++) await waitForStop(i);
       await page.locator('#tour-play[aria-pressed="false"]').waitFor({ state: 'attached', timeout: 4000 });
       assert.ok(await page.locator('#flight-demo').evaluate(e => e.getBoundingClientRect().top < 120));
     } else {
+      await page.locator('.wt-bottom a[href="#flight-demo"]').click();
+      await waitForStop(5);
+      assert.equal(await page.locator('#tour-play').getAttribute('aria-pressed'), 'false');
+    }
+    await page.locator('#flight-run').click();
+    await page.locator('#flight-form:not([aria-busy])').waitFor();
+    assert.equal(await page.locator('#flight-choice').innerText(), 'NordicAir · $289');
+    assert.equal(await page.locator('#flight-difference').innerText(), '$130 less');
+    console.log(width, 'Tour to flight agent verified, $130 less');
+    if (width !== 1280) {
+      await page.locator('.tour-link').click();
+      await waitForStop(1);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.locator('#motion-toggle-btn[aria-pressed="true"]').waitFor();
       await page.locator('.rail-btn[data-stop="2"]').click();

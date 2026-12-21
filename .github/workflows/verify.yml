@@ -41,7 +41,8 @@ jobs:
         run: |
           for attempt in {1..40}; do
             current=true
-            for file in flight-agent.js flight-demo.js flight-demo.css index.html agent-manifest.json agentguard.network.json src/walkthrough3d/scene.js src/walkthrough3d/walkthrough3d.js src/walkthrough3d/walkthrough3d.css; do
+            for file in index.html styles.css script.js site.js flight-agent.js flight-demo.js flight-demo.css \
+                        agent-manifest.json agentguard.network.json src/walkthrough3d/{scene.js,sfx.js,walkthrough3d.js,walkthrough3d.css}; do
               if ! curl -fsSL --max-time 12 "$SITE$file?commit=$GITHUB_SHA" | cmp -s - "$file"; then
                 current=false
                 break

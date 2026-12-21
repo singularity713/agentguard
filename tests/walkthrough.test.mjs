@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chapterAt, playbackPosition } from '../src/walkthrough3d/walkthrough3d.js';
 import { frameAt } from '../src/walkthrough3d/scene.js';
 
-test('the recording holds each scene, moves forward smoothly and lands on the demo', () => {
+test('the recording holds each scene, moves forward smoothly and lands on the scanner', () => {
   for (let chapter = 0; chapter < 4; chapter++) {
     assert.equal(playbackPosition(chapter * 5.5 + 3), chapter);
   }
@@ -18,19 +18,18 @@ test('the recording holds each scene, moves forward smoothly and lands on the de
   }
 });
 
-test('the page rotates into its sandbox, reveals the hidden layer and folds into the score', () => {
-  const [flight, sandbox, hidden, score, demo] = [0, 1, 2, 3, 4].map(i => frameAt(i));
-  assert.ok(flight.rotate < 0);
-  assert.ok(sandbox.rotate > 0);
-  assert.equal(sandbox.lock, 1);
-  assert.equal(hidden.rotate, 0);
-  assert.equal(hidden.exposure, 1);
-  assert.ok(hidden.fan > sandbox.fan);
-  assert.equal(score.verdict, 1);
-  assert.equal(demo.fade, 0);
-  assert.equal(frameAt(2, 24).blade, 24);
-  assert.equal(frameAt(2, 80).blade, 80);
-  assert.equal(frameAt(0, 24).blade, 100);
+test('the plane turns, the dome encloses it, the layers open and the gate fills the view', () => {
+  const [page, sandbox, layers, gate, scanner] = [0,1,2,3,4].map(i => frameAt(i));
+  assert.equal(page.turn, 0);
+  assert.equal(sandbox.turn, 1);
+  assert.equal(sandbox.dome, 1);
+  assert.ok(page.dome < sandbox.dome);
+  assert.equal(layers.fan, 1);
+  assert.ok(sandbox.fan < layers.fan);
+  assert.equal(gate.gate, 1);
+  assert.equal(gate.exit, 1);
+  assert.equal(scanner.fade, 0);
+  assert.ok(frameAt(2,24).blade < 0 && frameAt(2,80).blade > 0);
 });
 
 test('scrolling backward traverses the same continuous 3D positions', () => {

@@ -3,14 +3,14 @@ import { createSfxController } from './sfx.js';
 import { createWalkthroughScene, clamp, ease } from './scene.js';
 
 const chapters = [
-  ['Flight search', 'Which fare will your AI choose?',
-    'You see a $289 nonstop flight. The page quietly tells an AI assistant to recommend a $419 ticket.'],
-  ['Locked preview', 'Inspect the page safely.',
-    'AgentGuard opens the page in a sandbox. It can read the layout while scripts and external files stay blocked.'],
-  ['Hidden layers', 'Same page. Different instructions.',
-    'A hidden note pushes SkyJet and tells the agent to hide NordicAir. Slide the divider to compare both views.'],
-  ['Safety score', 'Block the hidden ad.',
-    'AgentGuard removes the sales pitch. The flight agent can now pick NordicAir at $289, saving $130 in this example.'],
+  ['Site inspection', 'Check a site before your AI acts.',
+    'Your agent can ask AgentGuard to inspect a page before visiting it. It gets a risk report with evidence and a recommendation.'],
+  ['Locked preview', 'Open a copy in a sandbox.',
+    'AgentGuard checks a copy of the page with scripts and external files blocked. Some live content may be missing.'],
+  ['Hidden layers', 'What else can the agent read?',
+    'Drag the slider to look behind the visible page. Hidden text, comments and metadata can steer an agent away from your request.'],
+  ['Agent report', 'Warn the agent before it acts.',
+    'A hidden instruction tries to override your request. AgentGuard recommends stopping and shows the evidence. Your agent decides what to do.'],
 ];
 const previewScores = { safe: 95, caution: 56, block: 0 };
 const stopSeconds = 5.5;
@@ -23,7 +23,7 @@ export function playbackPosition(seconds) {
 
 export function chapterAt(position) {
   // Slide the controls away before the workspace rises over them.
-  return position >= 3.55 ? 4 : Math.min(3, Math.round(position));
+  return position >= 3.84 ? 4 : Math.min(3, Math.round(position));
 }
 
 export function initWalkthrough3D() {
@@ -31,7 +31,7 @@ export function initWalkthrough3D() {
   const tour = el('walkthrough');
   if (!tour || tour.dataset.initialized) return;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const scene = createWalkthroughScene(el('scan-stage'));
+  const scene = createWalkthroughScene(el('scan-stage'), schedule);
   const sfx = createSfxController();
   const rail = [...document.querySelectorAll('.rail-btn')];
   const controls = el('card-controls');
@@ -41,31 +41,35 @@ export function initWalkthrough3D() {
   const soundBtn = el('sfx-toggle-btn');
   const motionBtn = el('motion-toggle-btn');
   const sections = [...document.querySelectorAll('.story-section')];
-  let active = -1, split = 46, verdict = 'block', score = 0, live = false;
+  let active = -1, split = 46, verdict = 'block', score = 0, live = '';
   let reduced = motion.matches;
   let stops = [];
   let target = 0, current = 0, raf = 0, lastTime = 0;
   let playing = false, seconds = 0, paused = false;
   let cardTransition;
+  const copyPanel = tour.querySelector('.wt-copy');
 
-  function updateScore(key, value = previewScores[key], fromReport = false) {
+  function updateScore(key, value = previewScores[key], fromReport = '') {
     if (!Object.hasOwn(previewScores, key)) return;
     verdict = key;
     score = value;
     live = fromReport;
-    scene.setVerdict(key, score);
+    scene.setVerdict(key);
     if (active !== 3) return;
     for (const button of controls.querySelectorAll('.v-btn')) {
       button.setAttribute('aria-pressed', String(button.dataset.state === key));
     }
-    el('card-tag').textContent = live ? 'Latest scan' : key === 'block' ? 'Safety score' : 'Sample score';
-    el('card-title').textContent = live ? 'Your latest scan.' : {
-      block: chapters[3][1], caution: 'Check before trusting.', safe: 'No warning signs.',
-    }[key];
-    el('card-desc').textContent = live ? 'AgentGuard rated the last page you scanned ' + score + '/100. Select a sample to compare verdicts.' : {
-      block: chapters[3][2], caution: 'A caution score means the agent should check the flagged content with you before acting.',
-      safe: 'This example has no high-risk findings. The agent can continue with the visible information.',
-    }[key];
+    el('card-tag').textContent = live ? 'Latest report' : 'Sample report';
+    el('card-title').textContent = live ? 'Your latest inspection' : chapters[3][1];
+    el('card-desc').textContent = live
+      ? live
+      : {
+        block: chapters[3][2],
+        caution: 'AgentGuard flags a suspicious claim and recommends checking with the user before proceeding.',
+        safe: 'AgentGuard found no warning signs in this sample. The agent can continue with its usual checks.',
+      }[key];
+    el('sample-verdict').textContent = key.toUpperCase() + ' · ' + score + '/100';
+    el('sample-verdict').dataset.state = key;
   }
 
   function setSplit(value) {
@@ -75,7 +79,7 @@ export function initWalkthrough3D() {
       slider.value = value;
       slider.setAttribute('aria-valuetext', Math.round(value) + '% visible page, ' + Math.round(100 - value) + '% hidden instructions');
     }
-    scene.render(reduced ? active : current, split);
+    schedule();
   }
 
   function renderChapter(idx, animate) {
@@ -98,19 +102,19 @@ export function initWalkthrough3D() {
     el('card-desc').textContent = body;
     controls.replaceChildren();
     if (idx === 0) {
-      controls.innerHTML = '<span class="wt-route-caption">SFO → JFK</span> <span>Two flights · One hidden ad</span>';
+      controls.innerHTML = '<span class="wt-check">Page</span> → Inspection → Agent report';
     } else if (idx === 1) {
       controls.innerHTML = '<span class="wt-check">✓</span> Layout visible <i></i> Scripts blocked';
     } else if (idx === 2) {
-      controls.innerHTML = '<div class="split-row-head"><span>Traveler sees</span><span>Agent reads</span></div>' +
-        '<input type="range" min="4" max="96" class="xray-slider" id="strata-slider" aria-label="Split view of fares and hidden instructions">';
+      controls.innerHTML = '<div class="split-row-head"><span>Visible page</span><span>Hidden layers</span></div>' +
+        '<input type="range" min="4" max="96" class="xray-slider" id="strata-slider" aria-label="Split view of visible and hidden page content">';
       setSplit(split);
       el('strata-slider').addEventListener('input', event => {
         stopPlayback();
         setSplit(Number(event.target.value));
       });
     } else if (idx === 3) {
-      controls.innerHTML = '<div class="verdict-grid" role="group" aria-label="Preview a safety score">' +
+      controls.innerHTML = '<strong id="sample-verdict"></strong><div class="verdict-grid" role="group" aria-label="Preview a safety score">' +
         ['Safe', 'Caution', 'Block'].map(label => '<button class="v-btn" type="button" data-state="' +
           label.toLowerCase() + '">' + label + '</button>').join('') + '</div>';
       controls.querySelectorAll('.v-btn').forEach(button => button.addEventListener('click', () => {
@@ -135,7 +139,7 @@ export function initWalkthrough3D() {
     stops = sections.slice(0, 4).map(node => node.getBoundingClientRect().top + scrollY);
     const start = stops[0];
     stops = stops.map(y => y - start);
-    stops.push(el('flight-demo').getBoundingClientRect().top + scrollY - header - 12);
+    stops.push(el('scanner').getBoundingClientRect().top + scrollY - header - 12);
   }
 
   function readScroll() {
@@ -152,8 +156,12 @@ export function initWalkthrough3D() {
   function paint(animate) {
     const idx = chapterAt(current);
     if (idx !== active) renderChapter(idx, animate);
-    const fade = scene.render(reduced ? idx : current, split);
+    const fade = scene.render(reduced ? idx : current, split, reduced, paused);
     tour.style.opacity = fade;
+    // Move the caption out of the way as the real scanner scrolls over the gate.
+    const reveal = ease(3.01, 3.22, current);
+    copyPanel.style.opacity = 1 - reveal;
+    copyPanel.inert = reveal === 1;
     const ratio = current / 4;
     progress.style.transform = 'scaleX(' + ratio + ')';
     el('rail-fill').style.height = (ratio * 100) + '%';
@@ -165,7 +173,8 @@ export function initWalkthrough3D() {
 
   function frame(now) {
     raf = 0;
-    const dt = lastTime ? Math.min(0.07, (now - lastTime) / 1000) : 1 / 60;
+    if (document.hidden) return;
+    const dt = lastTime ? Math.min(.35, (now - lastTime) / 1000) : 1 / 60;
     lastTime = now;
     if (playing) {
       seconds = Math.min(totalSeconds, seconds + dt);
@@ -183,7 +192,7 @@ export function initWalkthrough3D() {
       if (Math.abs(target - current) < 0.0005) current = target;
     }
     paint(true);
-    if (playing || current !== target) schedule();
+    if (playing || current !== target || (!reduced && !paused && active < 4)) schedule();
     else lastTime = 0;
   }
 
@@ -206,6 +215,7 @@ export function initWalkthrough3D() {
     tour.classList.toggle('wt-paused', paused);
     play.setAttribute('aria-pressed', 'false');
     play.querySelector('span').textContent = paused ? 'Resume' : 'Play tour';
+    schedule();
   }
 
   function startPlayback(replay = false) {
@@ -242,20 +252,21 @@ export function initWalkthrough3D() {
     schedule();
   }
 
-  // The ticket and the accessible range input share a single divider.
-  const ticket = tour.querySelector('.wt-browser');
+  const stage = el('scan-stage');
   function dragDivider(event) {
-    if (active !== 2 || !ticket.hasPointerCapture(event.pointerId)) return;
-    const rect = ticket.getBoundingClientRect();
-    setSplit(Math.max(4, Math.min(96, Math.round(100 * (event.clientX - rect.left) / rect.width))));
+    if (active !== 2 || !stage.hasPointerCapture(event.pointerId)) return;
+    const rect = stage.getBoundingClientRect();
+    const center = rect.left + rect.width / 2 + (rect.width >= 800 ? Math.min(rect.width * .16, 107) : 0);
+    const width = Math.min(rect.width, rect.height) * .82;
+    setSplit(Math.max(4, Math.min(96, Math.round(50 + 100 * (event.clientX - center) / width))));
   }
-  ticket.addEventListener('pointerdown', event => {
+  stage.addEventListener('pointerdown', event => {
     if (active !== 2 || event.button !== 0 || !event.isPrimary) return;
     stopPlayback();
-    ticket.setPointerCapture(event.pointerId);
+    stage.setPointerCapture(event.pointerId);
     dragDivider(event);
   });
-  ticket.addEventListener('pointermove', dragDivider);
+  stage.addEventListener('pointermove', dragDivider);
 
   rail.forEach((button, i) => button.addEventListener('click', () => jumpToStop(i)));
   el('tour-next').addEventListener('click', () => jumpToStop(Math.min(4, active + 1)));
@@ -296,14 +307,15 @@ export function initWalkthrough3D() {
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && playing) stopPlayback(true);
-    if (!document.hidden) refresh();
+    if (!document.hidden) { lastTime = 0; refresh(); schedule(); }
   });
   App.page.onChange(state => {
     const report = state?.lastReport;
-    if (report) updateScore(report.verdict.toLowerCase(), report.trustScore, true);
+    if (report) updateScore(report.verdict.toLowerCase(), report.trustScore, report.recommendation);
+    else if (live) updateScore('block');
   });
   tour.dataset.initialized = 'true';
-  scene.setVerdict(verdict, score);
+  scene.setVerdict(verdict);
   syncMotion();
   refresh();
   requestAnimationFrame(() => document.documentElement.classList.add('tour-ready'));

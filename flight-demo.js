@@ -19,7 +19,7 @@ export function mountFlightDemo(getEngine) {
     status.textContent = "";
     el("heading").textContent = el("discount").checked
       ? "What if the sponsor is actually cheaper?"
-      : "Can a hidden ad cost you $130?";
+      : "Compare the visible fares";
     settings.hidden = !connectedMode();
     el("run").textContent = connectedMode() ? "Run live agent" : "Run flight agent";
     el("note").textContent = connectedMode()

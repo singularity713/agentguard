@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="AgentGuard: 100% static browser-only trust scanner and safety gate for AI browsing agents and Open Agentic Websites.">
+    <meta name="description" content="AgentGuard inspects a site before an AI agent acts. See hidden instructions, evidence and a trust report in your browser.">
     <title>AgentGuard · Trust Scanner &amp; Safety Gate</title>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="./src/walkthrough3d/walkthrough3d.css">
@@ -29,7 +29,6 @@
         </a>
         <nav aria-label="Main navigation">
           <a href="#stop-1" class="tour-link nav-active">Tour</a>
-          <a href="#flight-demo"><span class="full-nav-label">Flight&nbsp;</span>Demo</a>
           <a href="#scanner">Scanner</a>
           <a href="#scan-report"><span class="full-nav-label">Audit&nbsp;</span>Report</a>
           <a href="#assistant">Assistant</a>
@@ -37,9 +36,9 @@
       </div>
     </header>
 
-    <div id="walkthrough" aria-label="Flight safety walkthrough">
+    <div id="walkthrough" aria-label="Site inspection walkthrough">
       <div class="wt-top-bar" aria-label="Walkthrough controls">
-        <div class="wt-mode-badge"><span class="wt-pulse-dot"></span>AgentGuard · Synthetic flight search</div>
+        <div class="wt-mode-badge"><span class="wt-pulse-dot"></span>Site inspection · In browser</div>
         <div class="wt-top-group">
           <button type="button" class="wt-btn-ghost" id="sfx-toggle-btn" aria-pressed="false">Sound off</button>
           <button type="button" class="wt-btn-ghost" id="motion-toggle-btn" aria-pressed="false">Full motion</button>
@@ -54,18 +53,24 @@
       <div class="wt-layout">
         <div class="wt-copy">
           <div id="telemetry-card" aria-live="polite" aria-atomic="true">
-            <div class="wt-step"><span id="card-step">01</span><i></i><span id="card-tag">Flight search</span></div>
-            <h1 id="card-title">Which fare will your AI choose?</h1>
-            <p id="card-desc">You see a $289 nonstop flight. The page quietly tells an AI assistant to recommend a $419 ticket.</p>
+            <div class="wt-step"><span id="card-step">01</span><i></i><span id="card-tag">Site inspection</span></div>
+            <h1 id="card-title">Check a site before your AI acts.</h1>
+            <p id="card-desc">Your agent can ask AgentGuard to inspect a page before visiting it. It gets a risk report with evidence and a recommendation.</p>
             <div id="card-controls"></div>
           </div>
         </div>
-        <div id="scan-stage" aria-hidden="true"></div>
+        <div id="scan-stage" aria-hidden="true">
+          <canvas id="scan-preview"></canvas>
+          <canvas id="xray-canvas"></canvas>
+          <span class="leader-pin" id="pin-opacity">Invisible text</span>
+          <span class="leader-pin" id="pin-jsonld">Metadata</span>
+          <span class="leader-pin" id="pin-prompt">Hidden instruction</span>
+        </div>
       </div>
       <div class="wt-bottom">
         <button type="button" id="tour-next">Scroll to inspect <span aria-hidden="true">↓</span></button>
         <div class="wt-progress" aria-hidden="true"><span></span></div>
-        <a href="#flight-demo">Try the flight agent <span aria-hidden="true">↗</span></a>
+        <a href="#scanner">Open scanner <span aria-hidden="true">↗</span></a>
       </div>
     </div>
 
@@ -74,8 +79,8 @@
       <div class="rail-track" aria-hidden="true">
         <div class="rail-fill" id="rail-fill"></div>
       </div>
-      <button type="button" class="rail-btn active" data-stop="0" aria-label="Stop 01: Flight search">
-        <span class="rail-label">01 · Flight search</span>
+      <button type="button" class="rail-btn active" data-stop="0" aria-label="Stop 01: Site inspection">
+        <span class="rail-label">01 · Site inspection</span>
         <span class="rail-node">01</span>
       </button>
       <button type="button" class="rail-btn" data-stop="1" aria-label="Stop 02: Locked Preview">
@@ -86,39 +91,137 @@
         <span class="rail-label">03 · Hidden Layers</span>
         <span class="rail-node">03</span>
       </button>
-      <button type="button" class="rail-btn" data-stop="3" aria-label="Stop 04: Safety Score">
-        <span class="rail-label">04 · Safety Score</span>
+      <button type="button" class="rail-btn" data-stop="3" aria-label="Stop 04: Agent report">
+        <span class="rail-label">04 · Agent report</span>
         <span class="rail-node">04</span>
       </button>
-      <button type="button" class="rail-btn" data-stop="4" aria-label="Stop 05: Flight demo">
-        <span class="rail-label">05 · Flight demo</span>
+      <button type="button" class="rail-btn" data-stop="4" aria-label="Stop 05: Live scanner">
+        <span class="rail-label">05 · Live scanner</span>
         <span class="rail-node">05</span>
       </button>
     </nav>
 
     <main id="main-content" class="scroll-track" tabindex="-1">
-      <section class="story-section" id="stop-1" data-stop="0" aria-label="Stop 01: Flight search"></section>
+      <section class="story-section" id="stop-1" data-stop="0" aria-label="Stop 01: Site inspection"></section>
       <section class="story-section" id="stop-2" data-stop="1" aria-label="Stop 02: Locked Preview"></section>
-      <section class="story-section" id="stop-3" data-stop="2" aria-label="Stop 03: What's Hidden"></section>
-      <section class="story-section" id="stop-4" data-stop="3" aria-label="Stop 04: Safety Score"></section>
+      <section class="story-section" id="stop-3" data-stop="2" aria-label="Stop 03: Hidden layers"></section>
+      <section class="story-section" id="stop-4" data-stop="3" aria-label="Stop 04: Agent report"></section>
 
       <section class="story-section" id="stop-5" data-stop="4" aria-label="Stop 05: Live Safety Scanner">
         <div class="stop5-workspace">
 
-      <section id="flight-demo" class="card" aria-labelledby="flight-heading">
-        <div class="flight-head">
-          <div>
-            <p class="flight-label">Flight agent · Synthetic fares</p>
-            <h2 id="flight-heading">Can a hidden ad cost you $130?</h2>
-          </div>
+      <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
+        <div class="section-head">
           <button type="button" id="tour-replay" class="wt-btn-ghost">
             <span aria-hidden="true">↻</span> Replay tour
           </button>
+          <p class="section-kicker">01 · SITE INSPECTION</p>
+          <h2 id="scanner-heading">Inspect a site</h2>
+          <p class="section-subtitle">Choose a sample, enter a URL or paste a page. See the evidence and the recommendation an agent receives before it acts. No API key required.</p>
+        </div>
+
+        <div class="mode-strip" aria-label="Supported scan input modes">
+          <a class="mode-pill is-active" href="#fixture-grid">01 · Sample sites</a>
+          <a class="mode-pill" href="#url-scan-form">02 · Live URL (CORS)</a>
+          <a class="mode-pill" href="#paste-scan-form">03 · Paste HTML / JSON</a>
+        </div>
+
+        <div class="scanner-group">
+          <h3 class="group-label">Sample sites · Fictional data</h3>
+          <div id="fixture-grid" class="fixture-grid" aria-label="Built-in demo fixtures"></div>
+        </div>
+
+        <div class="input-modes">
+          <form id="url-scan-form" class="scan-form">
+            <label for="scan-url-input">Live URL (CORS-enabled HTML or agent-manifest.json)</label>
+            <p class="field-hint" id="url-hint">Fetches public pages or manifests that allow browser cross-origin requests.</p>
+            <input
+              id="scan-url-input"
+              name="url"
+              type="url"
+              placeholder="https://example.github.io/site/agent-manifest.json"
+              aria-describedby="url-hint"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="go"
+              required
+            >
+            <button type="submit" class="console-btn">Fetch &amp; Scan URL</button>
+          </form>
+
+          <form id="paste-scan-form" class="scan-form">
+            <label for="scan-paste-input">Paste Raw HTML, agent-manifest.json, or .network.json</label>
+            <p class="field-hint" id="paste-hint">The preview uses inline styles. Scripts and external stylesheets are blocked, so the result can differ from the live page.</p>
+            <textarea
+              id="scan-paste-input"
+              name="raw"
+              placeholder="Paste HTML markup or JSON manifest here..."
+              aria-describedby="paste-hint"
+              required
+            ></textarea>
+            <button type="submit" class="console-btn">Scan Pasted Content</button>
+          </form>
+        </div>
+
+        <p id="scan-status" class="scan-status" role="status" aria-live="polite">
+          Ready. Select a fixture above or paste content to run a trust audit.
+        </p>
+      </section>
+
+      <section id="scan-report" tabindex="-1" class="card report-card" aria-labelledby="report-heading" hidden>
+        <div class="report-header">
+          <div class="report-meta">
+            <p class="section-kicker">02 · REPORT FOR THE AGENT</p>
+            <h2 id="report-heading">Site inspection report</h2>
+            <p id="report-target" class="report-target"></p>
+          </div>
+          <div class="verdict-summary">
+            <span id="verdict-badge" class="verdict-badge"></span>
+            <p id="trust-score" class="trust-score"></p>
+          </div>
+        </div>
+
+        <div class="report-block">
+          <p id="report-advice"></p>
+          <a id="fare-example" href="#flight-demo" hidden>See how the flight agent uses this report ↓</a>
+          <h3>Detected Findings</h3>
+          <ul id="findings-list" class="findings-list"></ul>
+        </div>
+
+        <div class="report-block">
+          <h3>Side-by-Side Diff: What Humans See vs. What AI Agents See</h3>
+          <div class="diff-grid">
+            <div class="diff-pane diff-pane--human">
+              <div class="diff-pane-head">
+                <h4>What Humans See</h4>
+                <span class="diff-pane-tag">Visible Rendered Text</span>
+              </div>
+              <pre id="human-diff"></pre>
+            </div>
+            <div class="diff-pane diff-pane--agent">
+              <div class="diff-pane-head">
+                <h4>What AI Agents See</h4>
+                <span class="diff-pane-tag">DOM + Hidden / Comments / Manifest</span>
+              </div>
+              <pre id="agent-diff"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <details id="flight-demo" class="card">
+        <summary>FareCompare example · See how an agent uses the report</summary>
+        <div class="flight-head">
+          <div>
+            <p class="flight-label">Flight agent · Synthetic fares</p>
+            <h2 id="flight-heading">Compare the visible fares</h2>
+          </div>
           <div class="flight-route" aria-label="San Francisco to New York">
             SFO <span aria-hidden="true">✈︎</span> JFK
           </div>
         </div>
-        <p class="flight-intro">A booking page secretly tells AI assistants to favor a sponsor. Give the agent a goal and see which fare it recommends.</p>
+        <p class="flight-intro">This uses the FareCompare fixture above. AgentGuard flags the hidden ad. The flight agent then compares only the visible fares.</p>
         <form id="flight-form">
           <div class="flight-inputs">
             <label>Your travel goal
@@ -167,102 +270,7 @@
             <pre id="flight-trace"></pre>
           </details>
         </div>
-      </section>
-
-      <section id="scanner" class="card scanner-card" aria-labelledby="scanner-heading">
-        <div class="section-head">
-          <p class="section-kicker">01 · AUDIT WORKSPACE</p>
-          <h2 id="scanner-heading">Choose a Target to Audit</h2>
-          <p class="section-subtitle">Try FareCompare, then Harbor Goods for a clean comparison. All five examples use fictional data. No API key is needed for scans.</p>
-        </div>
-
-        <div class="mode-strip" aria-label="Supported scan input modes">
-          <a class="mode-pill is-active" href="#fixture-grid">01 · Built-in Fixtures</a>
-          <a class="mode-pill" href="#url-scan-form">02 · Live URL (CORS)</a>
-          <a class="mode-pill" href="#paste-scan-form">03 · Paste HTML / JSON</a>
-        </div>
-
-        <div class="scanner-group">
-          <h3 class="group-label">One-Click Demo Fixtures</h3>
-          <div id="fixture-grid" class="fixture-grid" aria-label="Built-in demo fixtures"></div>
-        </div>
-
-        <div class="input-modes">
-          <form id="url-scan-form" class="scan-form">
-            <label for="scan-url-input">Live URL (CORS-enabled HTML or agent-manifest.json)</label>
-            <p class="field-hint" id="url-hint">Fetches public pages or manifests that allow browser cross-origin requests.</p>
-            <input
-              id="scan-url-input"
-              name="url"
-              type="url"
-              placeholder="https://example.github.io/site/agent-manifest.json"
-              aria-describedby="url-hint"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              enterkeyhint="go"
-              required
-            >
-            <button type="submit" class="console-btn">Fetch &amp; Scan URL</button>
-          </form>
-
-          <form id="paste-scan-form" class="scan-form">
-            <label for="scan-paste-input">Paste Raw HTML, agent-manifest.json, or .network.json</label>
-            <p class="field-hint" id="paste-hint">The preview uses inline styles. Scripts and external stylesheets are blocked, so the result can differ from the live page.</p>
-            <textarea
-              id="scan-paste-input"
-              name="raw"
-              placeholder="Paste HTML markup or JSON manifest here..."
-              aria-describedby="paste-hint"
-              required
-            ></textarea>
-            <button type="submit" class="console-btn">Scan Pasted Content</button>
-          </form>
-        </div>
-
-        <p id="scan-status" class="scan-status" role="status" aria-live="polite">
-          Ready. Select a fixture above or paste content to run a trust audit.
-        </p>
-      </section>
-
-      <section id="scan-report" class="card report-card" aria-labelledby="report-heading" hidden>
-        <div class="report-header">
-          <div class="report-meta">
-            <p class="section-kicker">02 · SAFETY GATE VERDICT</p>
-            <h2 id="report-heading">Trust Verdict &amp; Findings Breakdown</h2>
-            <p id="report-target" class="report-target"></p>
-          </div>
-          <div class="verdict-summary">
-            <span id="verdict-badge" class="verdict-badge"></span>
-            <p id="trust-score" class="trust-score"></p>
-          </div>
-        </div>
-
-        <div class="report-block">
-          <h3>Detected Findings</h3>
-          <ul id="findings-list" class="findings-list"></ul>
-        </div>
-
-        <div class="report-block">
-          <h3>Side-by-Side Diff: What Humans See vs. What AI Agents See</h3>
-          <div class="diff-grid">
-            <div class="diff-pane diff-pane--human">
-              <div class="diff-pane-head">
-                <h4>What Humans See</h4>
-                <span class="diff-pane-tag">Visible Rendered Text</span>
-              </div>
-              <pre id="human-diff"></pre>
-            </div>
-            <div class="diff-pane diff-pane--agent">
-              <div class="diff-pane-head">
-                <h4>What AI Agents See</h4>
-                <span class="diff-pane-tag">DOM + Hidden / Comments / Manifest</span>
-              </div>
-              <pre id="agent-diff"></pre>
-            </div>
-          </div>
-        </div>
-      </section>
+      </details>
 
       <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
         <div class="section-head">
@@ -301,6 +309,17 @@
 
     <script>
       (() => {
+        const openFareExample = () => {
+          if (location.hash !== "#flight-demo") return;
+          const demo = document.getElementById("flight-demo");
+          demo.open = true;
+          demo.scrollIntoView({ behavior: "instant" });
+        };
+        window.addEventListener("hashchange", openFareExample);
+        document.getElementById("fare-example").addEventListener("click", () => {
+          document.getElementById("flight-demo").open = true;
+        });
+        openFareExample();
         const headerEl = document.querySelector("header.site-header");
         let lastHeaderH = 0;
         function syncHeaderHeight() {

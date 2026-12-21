@@ -3,7 +3,7 @@ import { mountFlightDemo } from "./flight-demo.js";
 import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
-  static GREETING = "I can compare synthetic SFO to JFK fares, scan AgentGuard's built-in demo fixtures (clean-store, cloaked-airline, hidden-css, prompt-injection, peer-agentic), inspect pasted HTML, or audit peer agent-manifest.json bundles for hidden CSS steering, cloaking, commercial bias, and prompt injection.";
+  static GREETING = "I can inspect a sample site, pasted HTML or a peer agent manifest before your agent acts. I’ll report the trust score, any hidden instructions and the evidence behind my recommendation. Try “Scan Harbor Goods” or “Inspect FareCompare”.";
 
   static DIALOGS = {};
 

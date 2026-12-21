@@ -2,11 +2,15 @@
 
 AgentGuard is a 100% static, browser-only Open Agentic Website built for Cognizant's Open Agentic Web Challenge. It acts as a trust scanner and safety gate for AI browsing agents—detecting hidden CSS steering, two-faced AI/human cloaking, undisclosed commercial bias, prompt injection, and unsafe peer agentic manifests.
 
-## Try the flight agent
+## Inspect a site before an agent acts
 
-[Start the walkthrough](https://singularity713.github.io/agentguard/#stop-1) and scroll through the flight search, sandbox, hidden instructions and safety score. Drag the divider on the ticket to compare what the traveler sees with what the agent reads.
+[Start the walkthrough](https://singularity713.github.io/agentguard/#stop-1) and scroll through the scanning plane, sandbox dome, hidden layers and report gate. Drag the divider to compare the page with its hidden content. **Play tour** follows the same path to the [scanner](https://singularity713.github.io/agentguard/#scanner).
 
-For a recording, select **Play tour** and let the 22-second sequence finish. Select **Run flight agent** to show the decision. **Replay tour** starts the sequence again from the demo. Scrolling during playback returns control to you.
+Choose any of five samples, paste a page or enter a supported URL. The report gives the requesting agent a trust score, findings, evidence and a recommendation. **SAFE**, **CAUTION** and **BLOCK** are advisory. The calling agent decides whether to proceed. AgentGuard only inspects content submitted to it and cannot see changes made by blocked scripts.
+
+The original Three.js scene runs from a local bundle. A lighter canvas view preserves the same steps if WebGL is unavailable. Both stop rendering in the scanner.
+
+## Optional example with the FareCompare fixture
 
 [Run the demo](https://singularity713.github.io/agentguard/#flight-demo) with the default goal. AgentGuard scans FareCompare in a sandbox, finds the hidden SkyJet recommendation and passes only structured fare data to the adviser. NordicAir at $289 costs **$130 less** than the promoted $419 flight. All fares are synthetic. The demo cannot book or pay.
 
